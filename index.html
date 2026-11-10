@@ -12,7 +12,13 @@
   <div id="password-modal" class="password-modal">
     <div class="password-modal-content">
       <h1>キャンナビ</h1>
-      <p class="password-modal-subtitle">パスワードを入力してください</p>
+      <p class="password-modal-subtitle">大学を選択してパスワードを入力してください</p>
+
+      <div class="login-university">
+        <span class="login-university-label">大学を選択</span>
+        <div class="login-university-list" id="login-university-list" role="group" aria-label="大学を選択"></div>
+      </div>
+
       <input type="password" id="password-input" class="password-input" placeholder="パスワード">
       <button id="password-submit" class="password-submit">ログイン</button>
       <div id="password-error" class="password-error"></div>
@@ -26,6 +32,6 @@
   <script type="module" src="js/components.js"></script>
   <script type="module" src="js/pages.js"></script>
   <script type="module" src="js/app.js"></script>
-  <script src="js/password.js"></script>
+  <script type="module" src="js/password.js"></script>
 </body>
 </html>

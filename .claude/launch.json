@@ -3,9 +3,12 @@
   "configurations": [
     {
       "name": "syllabus",
-      "runtimeExecutable": "node",
-      "runtimeArgs": ["C:/Users/saraz/Desktop/Claude/syllabus-app/serve.js"],
-      "port": 3000
+      "runtimeExecutable": "C:/Program Files/nodejs/node.exe",
+      "runtimeArgs": [
+        "serve.js"
+      ],
+      "port": 3000,
+      "autoPort": true
     }
   ]
 }

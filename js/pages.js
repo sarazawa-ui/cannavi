@@ -1,16 +1,88 @@
 // ===== ページ =====
 
 import { courses, professors, careers, isFavorite, toggleFavorite, getFavorites, enrollments, attendanceRecords, getAttendanceStats, isEnrolled, getProfile, saveProfile, isProfileSetup } from './data.js';
-import { renderLayout, renderHeader, renderCourseCard, renderSearchBar, renderRating, renderDifficulty, renderReviewCard, renderEvalBars, icons } from './components.js';
+import { renderLayout, renderHeader, renderCourseCard, renderSearchBar, renderRating, renderDifficulty, renderReviewCard, renderEvalBars, icons, REQUIRED_TYPE_SHORT, renderTimetableTabs } from './components.js';
+import { renderAffiliationCard, initAffiliationCard } from './pages-affiliation.js';
+import { getAffiliation, isCourseInTimetable, describeAffiliation, getPlan } from './curriculum/timetable.js';
+import { getUniversity } from './curriculum/universities.js';
+import { DAY_FROM_JP, toSemesterCode } from './curriculum/schedule.js';
+import { summarizeGrading } from './curriculum/grading-summary.js';
+import { getCoursesForUniversity } from './data.js';
+import { getOccupation, recommendCourses } from './curriculum/occupation-match.js';
+
+/**
+ * いまの所属（大学・学部・学科）に該当する授業だけを返す。
+ * 学科を切り替えたとき、前の学科の授業が残らないようにするための共通入口。
+ * 共通教育科目・資格課程科目のような全学部共通の区分は常に含まれる。
+ */
+function getScopedCourses() {
+  const a = getAffiliation();
+  return getCoursesForUniversity(a.universityId, {
+    facultyId: a.facultyId,
+    departmentId: a.departmentId
+  });
+}
+
+/**
+ * 講義一覧が空のときに出す説明。
+ * 「読み込み中」「データ未登録」「取得失敗」を取り違えないようにする。
+ */
+function renderCourseLoadState() {
+  const state = window.appCourseLoadState || { status: 'idle' };
+  const a = getAffiliation();
+
+  if (state.status === 'loading') {
+    return `<div class="empty-state">
+      <div class="empty-state-icon">⏳</div>
+      <div class="empty-state-title">講義情報を読み込んでいます</div>
+      <div class="empty-state-text">そのままお待ちください</div>
+    </div>`;
+  }
+  if (state.status === 'error') {
+    return `<div class="empty-state">
+      <div class="empty-state-icon">⚠️</div>
+      <div class="empty-state-title">講義情報の取得に失敗しました。再読み込みしてください</div>
+      <div class="empty-state-text">${esc(state.error || '')}</div>
+      <button class="tt-cta" onclick="window.location.reload()">再読み込み</button>
+    </div>`;
+  }
+  if (!a.universityId || !a.departmentId) {
+    return `<div class="empty-state">
+      <div class="empty-state-icon">🏫</div>
+      <div class="empty-state-title">学部・学科を設定してください</div>
+      <div class="empty-state-text">
+        ホーム画面で学部・学科を選ぶと、その学科の講義を表示します。
+      </div>
+      <button class="tt-cta" onclick="window.appNavigate('/')">ホームで設定する</button>
+    </div>`;
+  }
+  return `<div class="empty-state">
+    <div class="empty-state-icon">📭</div>
+    <div class="empty-state-title">この学科の講義データはまだ登録されていません</div>
+    <div class="empty-state-text">
+      公式に公開されている情報から取得できた学科から順に対応しています。
+    </div>
+  </div>`;
+}
+
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 
 // ===== ホームページ =====
 export function renderHomePage() {
-  const categories = ['すべて', ...new Set(courses.map(c => c.category))];
-  const popular = [...courses].sort((a, b) => b.satisfaction - a.satisfaction).slice(0, 5);
+  // 選択中の大学の授業だけを扱う（未設定なら全件）
+  const scoped = getScopedCourses();
+  const categories = ['すべて', ...new Set(scoped.map(c => c.category))];
+  const popular = [...scoped].sort((a, b) => (b.satisfaction ?? -1) - (a.satisfaction ?? -1)).slice(0, 12);
 
   return `
     ${renderHeader('キャンナビ')}
     <div class="page-content">
+      ${renderAffiliationCard()}
+
       ${renderSearchBar()}
 
       <div class="category-chips" id="categoryChips">
@@ -22,7 +94,7 @@ export function renderHomePage() {
           <h2 class="section-title">人気の授業</h2>
         </div>
         <div id="courseList">
-          ${popular.map((c, i) => renderCourseCard(c, i)).join('')}
+          ${popular.length ? popular.map((c, i) => renderCourseCard(c, i)).join('') : renderCourseLoadState()}
         </div>
       </div>
     </div>
@@ -31,6 +103,8 @@ export function renderHomePage() {
 }
 
 export function initHomePage() {
+  initAffiliationCard();
+
   const searchInput = document.getElementById('searchInput');
   const courseList = document.getElementById('courseList');
   const chips = document.querySelectorAll('#categoryChips .chip');
@@ -38,7 +112,7 @@ export function initHomePage() {
 
   function filterCourses() {
     const query = (searchInput?.value || '').toLowerCase();
-    let filtered = courses;
+    let filtered = getScopedCourses();
     if (activeCategory !== 'すべて') {
       filtered = filtered.filter(c => c.category === activeCategory);
     }
@@ -48,12 +122,15 @@ export function initHomePage() {
         c.subtitle.toLowerCase().includes(query) ||
         (c.skills || []).some(s => s.toLowerCase().includes(query)) ||
         c.category.toLowerCase().includes(query) ||
-        c.description.toLowerCase().includes(query)
+        (c.description || '').toLowerCase().includes(query) ||
+        (c.instructorNames || []).some(n => n.toLowerCase().includes(query))
       );
     }
     courseList.innerHTML = filtered.length
       ? filtered.map((c, i) => renderCourseCard(c, i)).join('')
-      : '<div class="empty-state"><div class="empty-state-icon">🔍</div><div class="empty-state-title">見つかりませんでした</div><div class="empty-state-text">別のキーワードで検索してみてください</div></div>';
+      : (getScopedCourses().length === 0
+        ? renderCourseLoadState()
+        : '<div class="empty-state"><div class="empty-state-icon">🔍</div><div class="empty-state-title">見つかりませんでした</div><div class="empty-state-text">別のキーワードで検索してみてください</div></div>');
   }
 
   searchInput?.addEventListener('input', filterCourses);
@@ -68,10 +145,76 @@ export function initHomePage() {
   });
 }
 
+// ===== 大学スコープの表示 =====
+// いまどの大学の授業を見ているのかを明示し、大学変更への導線を出す
+function renderScopeBanner() {
+  const { university } = describeAffiliation();
+  if (!university) {
+    return `
+      <div class="scope-banner">
+        <span>大学を設定すると、その大学の授業だけが表示されます</span>
+        <button onclick="window.appNavigate('/')">設定する</button>
+      </div>`;
+  }
+  return `
+    <div class="scope-banner">
+      <span><strong>${university}</strong> の授業のみ表示中</span>
+      <button onclick="window.appChangeUniversity()">大学を変更</button>
+    </div>`;
+}
+
+// ===== 「時間割に追加」バー（授業詳細ページ下部） =====
+function renderTimetableActionBar(course) {
+  const affiliation = getAffiliation();
+
+  // 大学を設定していない、または別大学の授業のときは追加させない
+  if (!affiliation.universityId) {
+    return `<div class="detail-tt-bar">
+      <button class="detail-tt-btn ghost" onclick="window.appNavigate('/')">大学を設定すると時間割に追加できます</button>
+    </div>`;
+  }
+  if (course.universityId !== affiliation.universityId) {
+    return `<div class="detail-tt-bar">
+      <button class="detail-tt-btn ghost" disabled>他大学の授業のため追加できません</button>
+    </div>`;
+  }
+
+  const added = isCourseInTimetable(course);
+  const slot = course.day && course.period ? `${course.day}曜 ${course.period}限` : '曜日・時限 未確定';
+  return `
+    <div class="detail-tt-bar">
+      <div class="detail-tt-info">${slot} ／ ${course.semester || '開講期 未確認'} ／ ${course.credits != null ? course.credits + '単位' : '単位 未確認'}</div>
+      <button class="detail-tt-btn ${added ? 'added' : ''}" id="detailTtBtn"
+              onclick="window.appToggleTimetable(${course.id})">
+        ${added ? '✓ 追加済み' : '時間割に追加'}
+      </button>
+    </div>
+  `;
+}
+
 // ===== 授業詳細ページ =====
 export function renderCoursePage(params) {
   const course = courses.find(c => c.id === parseInt(params.id));
   if (!course) return '<div class="page-content"><p>授業が見つかりません</p></div>';
+
+  // 表示時の二重チェック：ログイン中の大学以外の講義・シラバスは開かせない
+  const sessionUniversityId = getAffiliation().universityId;
+  if (sessionUniversityId && course.universityId !== sessionUniversityId) {
+    return `
+      ${renderHeader('この授業は表示できません', true)}
+      <div class="page-content">
+        <div class="empty-state">
+          <div class="empty-state-icon">🔒</div>
+          <div class="empty-state-title">他大学の授業です</div>
+          <div class="empty-state-text">
+            ログイン中の大学の授業ではないため、内容を表示できません。
+          </div>
+          <button class="tt-cta" onclick="window.appNavigate('/filter')">自分の大学の授業をさがす</button>
+        </div>
+      </div>
+      ${renderLayout('')}
+    `;
+  }
 
   const prof = professors.find(p => p.id === course.professorId);
   const fav = isFavorite(course.id);
@@ -87,24 +230,49 @@ export function renderCoursePage(params) {
         <h1>${course.title}</h1>
         <p class="detail-hero-subtitle">${course.subtitle}</p>
         <div class="detail-hero-stats">
-          <div class="detail-stat">
-            <div class="detail-stat-value">${course.satisfaction}</div>
-            <div class="detail-stat-label">満足度</div>
-          </div>
-          <div class="detail-stat">
-            <div class="detail-stat-value">${course.semesterEnrollCount ?? course.enrollCount ?? '--'}</div>
-            <div class="detail-stat-label">今学期履修者数</div>
-          </div>
-          <div class="detail-stat">
-            <div class="detail-stat-value">${course.credits}</div>
-            <div class="detail-stat-label">単位</div>
-          </div>
-          <div class="detail-stat" style="cursor:pointer" onclick="document.getElementById('difficultyDetail').classList.toggle('hidden')">
-            <div class="detail-stat-value">${['', '入門', '易', '標準', '発展', '上級'][course.difficulty]}</div>
-            <div class="detail-stat-label">難易度 ▾</div>
-          </div>
+          ${course.dataSource === 'official' ? `
+            <div class="detail-stat">
+              <div class="detail-stat-value">${REQUIRED_TYPE_SHORT[course.requiredType] || '—'}</div>
+              <div class="detail-stat-label">履修区分</div>
+            </div>
+            <div class="detail-stat">
+              <div class="detail-stat-value">${course.credits ?? '—'}</div>
+              <div class="detail-stat-label">単位</div>
+            </div>
+            <div class="detail-stat">
+              <div class="detail-stat-value">${course.semester || '—'}</div>
+              <div class="detail-stat-label">開講期</div>
+            </div>
+            <div class="detail-stat">
+              <div class="detail-stat-value">${(course.targetGrades || []).join('・') || '—'}</div>
+              <div class="detail-stat-label">配当年次</div>
+            </div>
+          ` : `
+            <div class="detail-stat">
+              <div class="detail-stat-value">${course.satisfaction ?? '—'}</div>
+              <div class="detail-stat-label">満足度</div>
+            </div>
+            <div class="detail-stat">
+              <div class="detail-stat-value">${course.semesterEnrollCount ?? course.enrollCount ?? '--'}</div>
+              <div class="detail-stat-label">今学期履修者数</div>
+            </div>
+            <div class="detail-stat">
+              <div class="detail-stat-value">${course.credits ?? '—'}</div>
+              <div class="detail-stat-label">単位</div>
+            </div>
+            <div class="detail-stat" style="cursor:pointer" onclick="document.getElementById('difficultyDetail').classList.toggle('hidden')">
+              <div class="detail-stat-value">${['', '入門', '易', '標準', '発展', '上級'][course.difficulty] || '—'}</div>
+              <div class="detail-stat-label">難易度 ▾</div>
+            </div>
+          `}
         </div>
       </div>
+
+      ${course.dataSource === 'official' ? `
+        <div class="official-detail" id="officialDetail">
+          <div class="official-loading">公式シラバスの内容を読み込んでいます…</div>
+        </div>
+      ` : ''}
       <div id="difficultyDetail" class="difficulty-detail hidden">
         <div class="difficulty-detail-row">
           <span>単位取得率</span>
@@ -180,11 +348,14 @@ export function renderCoursePage(params) {
         ${(course.reviews || []).map(r => renderReviewCard(r)).join('')}
       </div>
 
-      <!-- 評価方法 -->
+      <!-- 成績評価 -->
+      <!-- 公式データの科目は、公式シラバスの成績評価を上のカードに出すのでここには出さない
+           （「評価方法はシラバスを参照してください」の固定文言を二重に見せないため） -->
+      ${course.dataSource === 'official' ? '' : `
       <div class="info-card animate-in" style="animation-delay:0.2s">
         <div class="info-card-title">📝 成績評価</div>
         ${renderEvalBars(course.evaluation)}
-      </div>
+      </div>`}
 
       <!-- 教科書情報 -->
       <div class="info-card animate-in" style="animation-delay:0.22s">
@@ -229,12 +400,122 @@ export function renderCoursePage(params) {
       </div>
     </div>
 
-    <button class="detail-fav-btn" id="detailFavBtn" onclick="(function(e){e.stopPropagation();const btn=document.getElementById('detailFavBtn');const now=window.appToggleFav(${course.id});btn.textContent=now?'❤️':'🤍';})(event)">${fav ? '❤️' : '🤍'}</button>
+    ${renderTimetableActionBar(course)}
     ${renderLayout('')}
   `;
 }
 
+// 大学ごとにデータの置き場所が違うため、ローダーを切り替える
+const LOADERS = {
+  mukogawa: () => import('./curriculum/mukogawa/loader.js'),
+  kansai: () => import('./curriculum/kansai/loader.js'),
+  kyotoSangyo: () => import('./curriculum/kyotoSangyo/loader.js')
+};
+
+/** 公式データの授業は、詳細本文を学科別ファイルから遅延ロードして差し込む */
+async function loadOfficialDetail(course) {
+  const host = document.getElementById('officialDetail');
+  if (!host || course.dataSource !== 'official') return;
+
+  const block = (label, value) => value
+    ? `<div class="official-section"><div class="official-label">${label}</div><div class="official-body">${esc(value).replace(/\n/g, '<br>')}</div></div>`
+    : '';
+
+  // 成績評価。取り込み時に保存した簡略表示を出し、原文は「原文を見る」で開く。
+  // 簡略が無い科目（原文が取れていない等）だけ、シラバスへの案内を出す。
+  const gradingBlock = detail => {
+    const summary = detail ? detail.grading_method_summary : null;
+    const raw = detail ? (detail.grading_method_raw ?? detail.gradingMethod) : null;
+
+    if (!summary) {
+      return `<div class="official-section">
+         <div class="official-body official-grading-missing">
+           評価方法：シラバスでご確認ください
+           <a href="${esc(course.syllabusUrl)}" target="_blank" rel="noopener">公式シラバスを開く</a>
+         </div>
+       </div>`;
+    }
+
+    return `<div class="official-section">
+       <div class="grading-summary">${esc(summary)}</div>
+       <div class="grading-caption">公式シラバスより</div>
+       ${raw ? `
+         <button type="button" class="grading-raw-toggle" data-target="gradingRaw">原文を見る</button>
+         <div class="official-body official-grading" id="gradingRaw" hidden>${esc(raw).replace(/\n/g, '<br>')}</div>
+       ` : ''}
+     </div>`;
+  };
+
+  const loaderFor = LOADERS[course.universityId];
+  if (!loaderFor) { host.innerHTML = ''; return; }
+
+  const { loadDetail } = await loaderFor();
+  const d = await loadDetail(course.departmentId, course.courseId);
+
+  if (!d) {
+    // 詳細が無くても、評価方法の欄は空欄にせず案内を出す
+    host.innerHTML = `
+      <div class="info-card">
+        <div class="info-card-title">📝 成績評価</div>
+        ${gradingBlock(null)}
+      </div>`;
+    bindGradingRawToggle(host);
+    return;
+  }
+
+  host.innerHTML = `
+    <div class="info-card">
+      <div class="info-card-title">📝 成績評価</div>
+      ${gradingBlock(d)}
+    </div>
+
+    <div class="info-card">
+      <div class="info-card-title">📘 公式シラバス</div>
+      ${block('科目目的', d.courseObjective)}
+      ${block('授業内容', d.courseDescription)}
+      ${block('授業計画', d.classPlan)}
+      ${block('受講上の注意', d.notes)}
+      ${block('教科書', d.textbook)}
+      ${course.courseCode ? block('科目番号', course.courseCode) : ''}
+      ${course.campus ? block('開講キャンパス', course.campus) : ''}
+      ${d.periodPatternLabel ? block('開講形態（履修便覧）', d.periodPatternLabel) : ''}
+      <div class="official-section">
+        <div class="official-label">曜日・時限</div>
+        <div class="official-body">
+          ${course.schedule && course.schedule.length
+            ? esc(course.schedule.map(s => s.day + s.periods.join('・') + '限').join(' ／ '))
+            : '大学が公開していないため取得できていません（公式の時間割表・MUSESで確認してください）'}
+        </div>
+      </div>
+      <div class="official-sources">
+        <a href="${esc(course.syllabusUrl)}" target="_blank" rel="noopener">公式シラバス</a>
+        ${course.requirementSourceUrl ? `<a href="${esc(course.requirementSourceUrl)}" target="_blank" rel="noopener">必修区分の根拠（履修便覧）</a>` : ''}
+        ${d.campusSourceUrl ? `<a href="${esc(d.campusSourceUrl)}" target="_blank" rel="noopener">キャンパス</a>` : ''}
+      </div>
+    </div>
+  `;
+
+  bindGradingRawToggle(host);
+}
+
+/** 「原文を見る / 原文を閉じる」の開閉 */
+function bindGradingRawToggle(root) {
+  root.querySelectorAll('.grading-raw-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = root.querySelector('#' + btn.dataset.target);
+      if (!target) return;
+      const open = target.hasAttribute('hidden');
+      if (open) target.removeAttribute('hidden');
+      else target.setAttribute('hidden', '');
+      btn.textContent = open ? '原文を閉じる' : '原文を見る';
+    });
+  });
+}
+
 export function initCoursePage() {
+  const course = courses.find(c => c.id === parseInt(new URL(location.href).hash.split('/').pop()));
+  if (course) loadOfficialDetail(course);
+
   const collapsible = document.getElementById('basicInfoCollapsible');
   if (collapsible) {
     collapsible.querySelector('.info-card-title').addEventListener('click', () => {
@@ -258,6 +539,8 @@ export function renderCareerPage(params) {
   return `
     ${renderHeader('なりたい将来像')}
     <div class="page-content">
+      ${renderTimetableTabs('career')}
+
       <div class="section">
         <p style="font-size:14px;color:var(--text-secondary);margin-bottom:16px;line-height:1.6">
           なりたい将来像を選ぶと、おすすめの授業を表示します。
@@ -277,7 +560,7 @@ export function renderCareerPage(params) {
         ${selectedId ? renderCareerResults(selectedId) : ''}
       </div>
     </div>
-    ${renderLayout('career')}
+    ${renderLayout('timetable')}
   `;
 }
 
@@ -285,28 +568,125 @@ function renderCareerResults(careerId) {
   const career = careers.find(c => c.id === careerId);
   if (!career) return '';
 
-  const byIds = (career.courseIds || []).map(id => courses.find(c => c.id === id)).filter(Boolean);
-  const byTags = courses.filter(c => Array.isArray(c.careerTags) && c.careerTags.includes(career.label));
-  const recommended = Array.from(new Map([...byIds, ...byTags].map(c => [c.id, c])).values());
+  const occupation = getOccupation(careerId);
+  const scoped = getScopedCourses();
+
+  // 承認済みのキーワード表が無い職業は、こちらで語を作って判定しない。
+  if (!occupation) {
+    return `
+      <div class="career-results animate-in">
+        <div class="career-results-title">${career.icon} ${career.label}になるために</div>
+        <div class="career-empty">
+          この職業は、判定に使うキーワード表がまだ承認されていないため、おすすめを出せません。<br>
+          おすすめは、シラバスの「到達目標」の原文と、人が確認したキーワード表との照合だけで決めています。
+        </div>
+      </div>
+    `;
+  }
+
+  if (scoped.length === 0) {
+    return `
+      <div class="career-results animate-in">
+        <div class="career-results-title">${career.icon} ${career.label}になるために</div>
+        <div class="career-empty">ホーム画面で学部・学科を設定すると、その学科の授業から表示します。</div>
+      </div>
+    `;
+  }
+
+  // 到達目標の原文は学科別の detail ファイルにあるので、読み込んでから差し込む。
+  // この関数の戻り値がDOMに入るのを待ってから動かす。
+  setTimeout(() => loadCareerRecommendations(careerId), 0);
 
   return `
     <div class="career-results animate-in">
       <div class="career-results-title">${career.icon} ${career.label}になるために</div>
-      <div class="career-results-desc">以下の授業を履修すると、必要なスキルが身につきます</div>
+      <div class="career-results-desc">シラバスの「到達目標」に、この職業のキーワードが含まれる授業です</div>
       <div class="career-skill-map">
-        ${career.skills.map(s => `<span class="skill-badge accent">${s}</span>`).join('')}
+        ${occupation.keywordGroups.map(g => `<span class="skill-badge accent">${esc(g.label)}</span>`).join('')}
       </div>
-      ${recommended.map((c, i) => `
-        <div class="career-recommend-reason">
-          💡 <strong>${c.title}</strong>をおすすめする理由：
-          ${(c.careerTags || []).filter(t => t === career.label || (career.skills || []).some(s => (c.skills || []).includes(s))).length > 0
-            ? `「${career.label}」に必要な ${(c.skills || []).filter(s => (career.skills || []).includes(s)).join('・') || (c.skills || [])[0] || 'スキル'} が身につく授業です`
-            : `${career.label}に関連するスキルが習得できます`}
-        </div>
-        ${renderCourseCard(c, i)}
-      `).join('')}
+      <div id="careerRecoHost">
+        <div class="career-empty">到達目標を読み込んでいます…</div>
+      </div>
     </div>
   `;
+}
+
+/**
+ * シラバス原文には、表示の都合で文の途中に入った改行がある。
+ * （例: 「アルゴリ\nズム」「経済学的な知識\nと教養」）
+ * そのままだと語が分断されて一致しなかったり、引用文が途中で切れて読めないので、
+ * 文末（。．！？）で終わっていない改行だけを詰める。文そのものは書き換えない。
+ */
+function unwrapSoftBreaks(text) {
+  if (!text) return null;
+  return text.replace(/([^。．！？\n])\n(?![\n・＊*①-⑳])/g, '$1');
+}
+
+/**
+ * 将来像のおすすめを、シラバス「到達目標」の原文だけから計算して差し込む。
+ * 科目名・担当教員・単位数では判定しない。
+ */
+async function loadCareerRecommendations(careerId) {
+  const occupation = getOccupation(careerId);
+  const scoped = getScopedCourses();
+  const host = () => document.getElementById('careerRecoHost');
+  if (!occupation || !host()) return;
+
+  // 学科ぶんの detail をまとめて読み、courseId → 到達目標の原文 に直す
+  const goalsByCourseId = new Map();
+  const byUniversity = new Map();
+  for (const c of scoped) {
+    if (!c.universityId || !c.departmentId) continue;
+    if (!byUniversity.has(c.universityId)) byUniversity.set(c.universityId, new Set());
+    byUniversity.get(c.universityId).add(c.departmentId);
+  }
+
+  for (const [universityId, departmentIds] of byUniversity) {
+    const loaderFor = LOADERS[universityId];
+    if (!loaderFor) continue;
+    const mod = await loaderFor();
+    if (typeof mod.loadDetailMap !== 'function') continue;
+    for (const departmentId of departmentIds) {
+      const map = await mod.loadDetailMap(departmentId);
+      for (const [courseId, detail] of Object.entries(map || {})) {
+        if (detail && detail.learning_goals_raw) goalsByCourseId.set(courseId, detail.learning_goals_raw);
+      }
+    }
+  }
+
+  // 画面が切り替わっていたら書き込まない
+  const target = host();
+  if (!target) return;
+
+  // 同じシラバス（courseId）がクラス違いで複数行に分かれていることがある。
+  // おすすめ一覧では1件にまとめる。
+  const unique = Array.from(new Map(scoped.map(c => [c.courseId, c])).values());
+
+  const withGoals = unique.map(c => ({ ...c, learning_goals_raw: unwrapSoftBreaks(goalsByCourseId.get(c.courseId)) }));
+  const judged = withGoals.filter(c => c.learning_goals_raw).length;
+  const results = recommendCourses(withGoals, [careerId], { limit: 20 });
+
+  if (results.length === 0) {
+    target.innerHTML = `
+      <div class="career-empty">
+        ${judged === 0
+          ? 'この学科の授業は、シラバスの「到達目標」を取得できていないため判定できません。'
+          : `到達目標を確認できた ${judged} 件のうち、この職業のキーワードに当てはまる授業はありませんでした。`}
+      </div>`;
+    return;
+  }
+
+  target.innerHTML = results.map((r, i) => `
+    <div class="career-recommend-reason">
+      💡 <strong>${esc(r.course.title)}</strong>をおすすめする理由：
+      ${r.reasons.map(x => esc(x.group)).join('・')}に関する記述が到達目標にあります
+      ${Array.from(new Set(r.reasons.map(x => x.snippet).filter(Boolean))).slice(0, 2).map(snippet => ({ snippet })).map(x => `
+        <div class="career-reason-quote">「${esc(x.snippet)}」<span class="career-reason-source">― シラバス「到達目標」より</span></div>
+      `).join('')}
+    </div>
+    ${renderCourseCard(r.course, i)}
+  `).join('')
+    + `<div class="career-judged-note">到達目標を確認できた ${judged} 件から判定しました。</div>`;
 }
 
 export function initCareerPage() {
@@ -340,36 +720,88 @@ export function initCareerPage() {
 
 // ===== フィルターページ =====
 export function renderFilterPage() {
-  const days = ['月', '火', '水', '木', '金'];
-  const periods = ['1限', '2限', '3限', '4限', '5限'];
-  const categories = [...new Set(courses.map(c => c.category))];
-  const allSkills = [...new Set(courses.flatMap(c => c.skills))].sort();
-  const faculties = [...new Set(courses.map(c => c.faculty))];
-  const universities = [...new Set(courses.map(c => c.university))].sort();
+  // 内部表現は monday / tuesday … に統一し、表示だけ 月・火… にする。
+  // 曜日と時限は、その大学の公式データ（授業時間・開講曜日）に合わせて出す。
+  const university = getUniversity(getAffiliation().universityId);
+  const dayOptions = (university ? university.days : ['月', '火', '水', '木', '金'])
+    .map(jp => ({ code: DAY_FROM_JP[jp], label: jp }))
+    .filter(d => d.code);
+  const periodOptions = university && university.classPeriods.length
+    ? university.classPeriods.map(p => p.period)
+    : [1, 2, 3, 4, 5];
+
+  const scoped = getScopedCourses();
+
+  // 曜日・時限がどれだけ判明しているかを数えて、画面に明示する
+  const plan = getPlan();
+  const scheduleCoverage = {
+    total: scoped.length,
+    withSchedule: scoped.filter(c => getCourseSchedule(c, plan).length).length
+  };
+  const scopeUniversityName = university ? university.name : '';
+
+  const categories = [...new Set(scoped.map(c => c.category))];
+  const allSkills = [...new Set(scoped.flatMap(c => c.skills))].sort();
+  const faculties = [...new Set(scoped.map(c => c.faculty))];
+  const universities = [...new Set(scoped.map(c => c.university))].sort();
 
   return `
     ${renderHeader('条件でさがす')}
     <div class="page-content">
+      ${renderScopeBanner()}
+
       ${renderSearchBar('キーワードで絞り込み', 'filterSearchInput')}
 
+      ${getAffiliation().universityId ? '' : `
       <div class="filter-group">
         <div class="filter-label">🏫 大学名</div>
         <div class="filter-options" id="filterUniversities">
           ${universities.map(u => `<button class="filter-chip" data-value="${u}">${u}</button>`).join('')}
         </div>
-      </div>
+      </div>`}
 
       <div class="filter-group">
         <div class="filter-label">曜日</div>
         <div class="filter-options" id="filterDays">
-          ${days.map(d => `<button class="filter-chip" data-value="${d}">${d}</button>`).join('')}
+          ${dayOptions.map(d => `<button class="filter-chip" data-value="${d.code}">${d.label}</button>`).join('')}
         </div>
       </div>
 
       <div class="filter-group">
         <div class="filter-label">時限</div>
         <div class="filter-options" id="filterPeriods">
-          ${periods.map((p, i) => `<button class="filter-chip" data-value="${i + 1}">${p}</button>`).join('')}
+          ${periodOptions.map(p => `<button class="filter-chip" data-value="${p}">${p}限</button>`).join('')}
+        </div>
+        ${scheduleCoverage.total > 0 && scheduleCoverage.withSchedule === 0 ? `
+          <div class="filter-note">
+            ${scopeUniversityName || 'この大学'}は授業の曜日・時限を一般公開していないため、
+            そのままでは曜日・時限で絞り込めません。
+            時間割画面で自分のコマを設定すると、その授業はここでも絞り込めるようになります。
+          </div>
+        ` : scheduleCoverage.withSchedule < scheduleCoverage.total ? `
+          <div class="filter-note">
+            曜日・時限が判明しているのは ${scheduleCoverage.withSchedule} / ${scheduleCoverage.total} 件です。
+            公式に公開されていない授業は、曜日・時限で絞り込むと除外されます。
+          </div>
+        ` : ''}
+      </div>
+
+      <div class="filter-group">
+        <div class="filter-label">開講期</div>
+        <div class="filter-options" id="filterSemester">
+          <button class="filter-chip" data-value="first">前期</button>
+          <button class="filter-chip" data-value="second">後期</button>
+          <button class="filter-chip" data-value="full_year">通年</button>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <div class="filter-label">履修区分</div>
+        <div class="filter-note" id="filterRequiredNote" hidden></div>
+        <div class="filter-options" id="filterRequiredTypes">
+          ${Object.entries(REQUIRED_TYPE_SHORT)
+            .filter(([k]) => scoped.some(c => c.requiredType === k))
+            .map(([k, label]) => `<button class="filter-chip" data-value="${k}">${label}</button>`).join('')}
         </div>
       </div>
 
@@ -446,18 +878,74 @@ function getActiveValues(containerId) {
   return Array.from(document.querySelectorAll(`#${containerId} .filter-chip.active`)).map(c => c.dataset.value);
 }
 
-function applyFilters() {
+/**
+ * 授業の開講曜日・時限を返す。
+ *  1. 公式データ（schedule）
+ *  2. 大学が公開していない場合、ユーザーが時間割で設定したコマ
+ * どちらも無ければ空配列（＝曜日・時限 不明）。
+ */
+function getCourseSchedule(course, plan) {
+  if (course.schedule && course.schedule.length) return course.schedule;
+  if (!course.courseCode || !plan) return [];
+
+  // 科目番号の先頭2桁は入学年度なので、同じ科目でも年度が違うと一致しない
+  // （必修データは 25UARC2211、検索インデックスは 26UARC2211）。
+  // 先頭2桁を除いた部分で突き合わせる。
+  const key = String(course.courseCode).slice(2);
+  const saved = plan[course.courseCode]
+    || Object.entries(plan).find(([code]) => String(code).slice(2) === key)?.[1];
+
+  return saved && saved.schedule && saved.schedule.length ? saved.schedule : [];
+}
+
+/**
+ * その授業が、いまの所属設定（大学・学部・学科・入学年度・学年）の学生に
+ * 該当するかどうか。必修の絞り込みに使う。
+ *
+ * 判定材料は授業データ側の universityId / facultyId / departmentId /
+ * admissionYears / targetGrades。データに無い項目では絞り込まない。
+ */
+function matchesAffiliation(course, affiliation) {
+  if (!affiliation.universityId) return true;           // 所属未設定なら絞らない
+  if (course.universityId !== affiliation.universityId) return false;
+
+  if (affiliation.facultyId && course.facultyId && course.facultyId !== affiliation.facultyId) return false;
+  if (affiliation.departmentId && course.departmentId && course.departmentId !== affiliation.departmentId) return false;
+
+  // 入学年度：その入学年度の履修便覧に載っている科目か
+  const admissionYear = Number(affiliation.admissionYear);
+  if (admissionYear) {
+    const years = (course.admissionYears && course.admissionYears.length)
+      ? course.admissionYears
+      : (course.admissionYear != null ? [course.admissionYear] : []);
+    if (years.length && !years.includes(admissionYear)) return false;
+  }
+
+  // 学年：配当年次（科目番号由来）に含まれるか
+  const grade = Number(affiliation.grade);
+  if (grade && (course.targetGrades || []).length && !course.targetGrades.includes(grade)) return false;
+
+  return true;
+}
+
+const FILTER_PAGE_SIZE = 40;
+let filterLimit = FILTER_PAGE_SIZE;
+
+function applyFilters(keepLimit = false) {
+  if (!keepLimit) filterLimit = FILTER_PAGE_SIZE;
   const universities = getActiveValues('filterUniversities');
   const days = getActiveValues('filterDays');
   const periods = getActiveValues('filterPeriods').map(Number);
   const categories = getActiveValues('filterCategories');
   const faculties = getActiveValues('filterFaculties');
   const difficulties = getActiveValues('filterDifficulty').map(Number);
+  const requiredTypes = getActiveValues('filterRequiredTypes');
+  const semesters = getActiveValues('filterSemester');
   const skills = getActiveValues('filterSkills');
   const sortBy = getActiveValues('filterSort')[0] || 'satisfaction';
   const query = (document.getElementById('filterSearchInput')?.value || '').toLowerCase();
 
-  let filtered = [...courses];
+  let filtered = [...getScopedCourses()];
 
   if (query) {
     filtered = filtered.filter(c =>
@@ -467,35 +955,96 @@ function applyFilters() {
     );
   }
   if (universities.length) filtered = filtered.filter(c => universities.includes(c.university));
-  if (days.length) filtered = filtered.filter(c => days.includes(c.day));
-  if (periods.length) filtered = filtered.filter(c => periods.includes(c.period));
+  // 曜日・時限は schedule[] を見る。
+  //  ・1科目が複数時限（periods: [1, 2]）なら、どちらの時限で検索してもヒットする
+  //  ・週に複数回（要素が複数）なら、どの回でもヒットする
+  if (days.length || periods.length) {
+    const plan = getPlan();
+    filtered = filtered.filter(c => {
+      const schedule = getCourseSchedule(c, plan);
+      if (!schedule.length) return false;   // 曜日・時限が不明な授業は対象外
+      return schedule.some(slot =>
+        (!days.length || days.includes(slot.dayOfWeek)) &&
+        (!periods.length || (slot.periods || []).some(p => periods.includes(Number(p))))
+      );
+    });
+  }
   if (categories.length) filtered = filtered.filter(c => categories.includes(c.category));
   if (faculties.length) filtered = filtered.filter(c => faculties.includes(c.faculty));
   if (difficulties.length) filtered = filtered.filter(c => difficulties.includes(c.difficulty));
+  // 開講期。通年科目は前期・後期のどちらを選んでも表示する。
+  if (semesters.length) {
+    filtered = filtered.filter(c => {
+      const code = c.semesterCode || toSemesterCode(c.semester);
+      return code === 'full_year' || semesters.includes(code);
+    });
+  }
+
+  // 履修区分での絞り込み。
+  // 「必修」を選んだときは、その学生（大学・学部・学科・入学年度・学年）に
+  // 実際に該当する必修科目だけに絞る。他学部・他学科・他大学の必修は出さない。
+  if (requiredTypes.length) {
+    const affiliation = getAffiliation();
+    filtered = filtered.filter(c => {
+      if (!requiredTypes.includes(c.requiredType)) return false;
+      if (c.requiredType !== 'required') return true;   // 共通・資格・選択は所属で絞らない
+      return matchesAffiliation(c, affiliation);
+    });
+  }
   if (skills.length) filtered = filtered.filter(c => (c.skills || []).some(s => skills.includes(s)));
 
   // Sort
   switch (sortBy) {
-    case 'satisfaction': filtered.sort((a, b) => b.satisfaction - a.satisfaction); break;
-    case 'difficulty-asc': filtered.sort((a, b) => a.difficulty - b.difficulty); break;
-    case 'difficulty-desc': filtered.sort((a, b) => b.difficulty - a.difficulty); break;
-    case 'enroll': filtered.sort((a, b) => b.semesterEnrollCount - a.semesterEnrollCount); break;
+    case 'satisfaction': filtered.sort((a, b) => (b.satisfaction ?? -1) - (a.satisfaction ?? -1)); break;
+    case 'difficulty-asc': filtered.sort((a, b) => (a.difficulty ?? 99) - (b.difficulty ?? 99)); break;
+    case 'difficulty-desc': filtered.sort((a, b) => (b.difficulty ?? -1) - (a.difficulty ?? -1)); break;
+    case 'enroll': filtered.sort((a, b) => (b.semesterEnrollCount ?? -1) - (a.semesterEnrollCount ?? -1)); break;
   }
 
   const resultsEl = document.getElementById('filterResults');
   const countEl = document.getElementById('filterResultCount');
 
-  countEl.textContent = `${filtered.length}件の授業が見つかりました`;
+  // 武庫川女子大学は公式データが2,856件あるため、表示数を区切って追加読み込みする
+  // 「必修」を選んでいるときは、どの条件で絞っているのかを明示する
+  const noteEl = document.getElementById('filterRequiredNote');
+  if (noteEl) {
+    if (requiredTypes.includes('required')) {
+      const info = describeAffiliation();
+      noteEl.hidden = false;
+      noteEl.innerHTML = info.university
+        ? `${info.university} ${info.faculty} ${info.department} ／ ${info.admissionYear}年度入学 ／ ${info.grade}年次 に該当する必修科目だけを表示しています。`
+        : 'ホーム画面で大学・学部・学科・入学年度・学年を設定すると、あなたに該当する必修科目だけに絞り込めます。';
+    } else {
+      noteEl.hidden = true;
+    }
+  }
+
+  const shown = filtered.slice(0, filterLimit);
+  countEl.textContent = filtered.length > shown.length
+    ? `${filtered.length}件中 ${shown.length}件を表示`
+    : `${filtered.length}件の授業が見つかりました`;
 
   resultsEl.innerHTML = filtered.length
-    ? filtered.map((c, i) => renderCourseCard(c, i)).join('')
-    : '<div class="empty-state"><div class="empty-state-icon">📭</div><div class="empty-state-title">条件に合う授業がありません</div><div class="empty-state-text">条件を変更してお試しください</div></div>';
+    ? shown.map((c, i) => renderCourseCard(c, i)).join('') +
+      (filtered.length > shown.length
+        ? `<button class="filter-more-btn" id="filterMoreBtn">さらに${Math.min(FILTER_PAGE_SIZE, filtered.length - shown.length)}件を表示</button>`
+        : '')
+    : (getScopedCourses().length === 0
+      ? renderCourseLoadState()
+      : '<div class="empty-state"><div class="empty-state-icon">📭</div><div class="empty-state-title">条件に合う授業がありません</div><div class="empty-state-text">条件を変更してお試しください</div></div>');
+
+  document.getElementById('filterMoreBtn')?.addEventListener('click', () => {
+    filterLimit += FILTER_PAGE_SIZE;
+    applyFilters(true);
+  });
 }
 
 // ===== お気に入りページ =====
 export function renderFavoritesPage() {
   const favIds = getFavorites();
-  const favCourses = favIds.map(id => courses.find(c => c.id === id)).filter(Boolean);
+  // ログイン中の大学の授業だけを対象にする
+  const scoped = getScopedCourses();
+  const favCourses = favIds.map(id => scoped.find(c => c.id === id)).filter(Boolean);
   const days = ['月', '火', '水', '木', '金'];
 
   // 時間割データ
@@ -573,6 +1122,8 @@ export function renderAttendancePage() {
   return `
     ${renderHeader('出席管理')}
     <div class="page-content">
+      ${renderTimetableTabs('attendance')}
+
       ${warningCourses.length > 0 ? `
         <div class="attendance-warning ${warningCourses.some(e => e.stats.absent >= 3) ? 'attendance-danger' : ''}">
           <span class="attendance-warning-icon">⚠️</span>
@@ -625,7 +1176,7 @@ export function renderAttendancePage() {
         ${enrolledCourses.map((e, i) => renderAttendanceCourseCard(e.course, e.stats, i)).join('')}
       </div>
     </div>
-    ${renderLayout('attendance')}
+    ${renderLayout('timetable')}
   `;
 }
 
@@ -659,7 +1210,7 @@ export function renderAttendanceDetailPage(params) {
   const course = courses.find(c => c.id === courseId);
   const stats = getAttendanceStats(courseId);
 
-  if (!course || !stats) return `${renderHeader('出席詳細', true)}<div class="page-content"><p>データが見つかりません</p></div>${renderLayout('attendance')}`;
+  if (!course || !stats) return `${renderHeader('出席詳細', true)}<div class="page-content"><p>データが見つかりません</p></div>${renderLayout('timetable')}`;
 
   const rateClass = stats.rate >= 80 ? 'good' : stats.rate >= 60 ? 'warning' : 'danger';
   const circumference = 2 * Math.PI * 32;
@@ -743,7 +1294,7 @@ export function renderAttendanceDetailPage(params) {
         <p style="font-size:13px;color:var(--text-secondary)">${course.title} - ${course.subtitle}</p>
       </div>
     </div>
-    ${renderLayout('attendance')}
+    ${renderLayout('timetable')}
   `;
 }
 

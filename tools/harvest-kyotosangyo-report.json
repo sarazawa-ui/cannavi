@@ -1,0 +1,181 @@
+{
+  "generatedAt": "2026-10-28",
+  "academicYear": 2026,
+  "sources": {
+    "search": "https://syllabus.kyoto-su.ac.jp/syllabus_search/",
+    "classPeriods": "https://www.kyoto-su.ac.jp/support/lesson/jugyo/",
+    "lesson": "https://www.kyoto-su.ac.jp/support/lesson/"
+  },
+  "report": [
+    {
+      "faculty": "共通教育科目",
+      "departmentId": "kyotsu",
+      "total": 2299,
+      "withSchedule": 2236,
+      "withCredits": 2299,
+      "withGrading": 2299,
+      "withGradingSummary": 2299,
+      "withInstructors": 2299
+    },
+    {
+      "faculty": "教職課程科目",
+      "departmentId": "kyoshoku",
+      "total": 61,
+      "withSchedule": 40,
+      "withCredits": 61,
+      "withGrading": 61,
+      "withGradingSummary": 61,
+      "withInstructors": 61
+    },
+    {
+      "faculty": "融合教育のための入門科目",
+      "departmentId": "yugo",
+      "total": 0,
+      "withSchedule": 0,
+      "withCredits": 0,
+      "withGrading": 0,
+      "withGradingSummary": 0,
+      "withInstructors": 0
+    },
+    {
+      "faculty": "経済学部",
+      "departmentId": "keizai",
+      "total": 348,
+      "withSchedule": 342,
+      "withCredits": 348,
+      "withGrading": 348,
+      "withGradingSummary": 348,
+      "withInstructors": 348
+    },
+    {
+      "faculty": "経営学部",
+      "departmentId": "keiei",
+      "total": 344,
+      "withSchedule": 329,
+      "withCredits": 344,
+      "withGrading": 344,
+      "withGradingSummary": 344,
+      "withInstructors": 344
+    },
+    {
+      "faculty": "法学部",
+      "departmentId": "ho",
+      "total": 507,
+      "withSchedule": 483,
+      "withCredits": 507,
+      "withGrading": 507,
+      "withGradingSummary": 507,
+      "withInstructors": 507
+    },
+    {
+      "faculty": "現代社会学部",
+      "departmentId": "gendai-shakai",
+      "total": 404,
+      "withSchedule": 390,
+      "withCredits": 404,
+      "withGrading": 404,
+      "withGradingSummary": 404,
+      "withInstructors": 404
+    },
+    {
+      "faculty": "国際関係学部",
+      "departmentId": "kokusai",
+      "total": 291,
+      "withSchedule": 284,
+      "withCredits": 291,
+      "withGrading": 291,
+      "withGradingSummary": 291,
+      "withInstructors": 291
+    },
+    {
+      "faculty": "外国語学部",
+      "departmentId": "gaikokugo",
+      "total": 1203,
+      "withSchedule": 1179,
+      "withCredits": 1203,
+      "withGrading": 1203,
+      "withGradingSummary": 1203,
+      "withInstructors": 1203
+    },
+    {
+      "faculty": "文化学部",
+      "departmentId": "bunka",
+      "total": 710,
+      "withSchedule": 698,
+      "withCredits": 710,
+      "withGrading": 710,
+      "withGradingSummary": 710,
+      "withInstructors": 710
+    },
+    {
+      "faculty": "理学部",
+      "departmentId": "rigaku",
+      "total": 326,
+      "withSchedule": 275,
+      "withCredits": 326,
+      "withGrading": 326,
+      "withGradingSummary": 326,
+      "withInstructors": 326
+    },
+    {
+      "faculty": "工学部",
+      "departmentId": "kogaku",
+      "total": 0,
+      "withSchedule": 0,
+      "withCredits": 0,
+      "withGrading": 0,
+      "withGradingSummary": 0,
+      "withInstructors": 0
+    },
+    {
+      "faculty": "コンピュータ理工学部",
+      "departmentId": "computer-riko",
+      "total": 0,
+      "withSchedule": 0,
+      "withCredits": 0,
+      "withGrading": 0,
+      "withGradingSummary": 0,
+      "withInstructors": 0
+    },
+    {
+      "faculty": "情報理工学部",
+      "departmentId": "joho-riko",
+      "total": 239,
+      "withSchedule": 230,
+      "withCredits": 239,
+      "withGrading": 239,
+      "withGradingSummary": 239,
+      "withInstructors": 239
+    },
+    {
+      "faculty": "総合生命科学部",
+      "departmentId": "sogo-seimei",
+      "total": 0,
+      "withSchedule": 0,
+      "withCredits": 0,
+      "withGrading": 0,
+      "withGradingSummary": 0,
+      "withInstructors": 0
+    },
+    {
+      "faculty": "生命科学部",
+      "departmentId": "seimei",
+      "total": 207,
+      "withSchedule": 157,
+      "withCredits": 207,
+      "withGrading": 207,
+      "withGradingSummary": 207,
+      "withInstructors": 207
+    },
+    {
+      "faculty": "アントレプレナーシップ学環",
+      "departmentId": "entre",
+      "total": 7,
+      "withSchedule": 6,
+      "withCredits": 7,
+      "withGrading": 7,
+      "withGradingSummary": 7,
+      "withInstructors": 7
+    }
+  ]
+}

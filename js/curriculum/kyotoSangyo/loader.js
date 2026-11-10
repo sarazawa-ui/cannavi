@@ -1,0 +1,145 @@
+// ===== 京都産業大学 授業データのローダー =====
+//
+// 武庫川女子大学と同じ構成（index / detail に分割し、学科ぶんだけ遅延ロード）。
+//
+// 出典:
+//   開講期・曜日時限・開講学部等・科目名・配当年次・教員名 … シラバス検索結果
+//   単位数・授業概要・授業計画・到達目標・評価方法・教材 … 個別シラバス
+//   授業時間 … 「授業・履修等について > 授業 > 1. 授業時間」
+//
+// 必修区分は履修要項にあり公開ページからは確認できないため requiredType は 'unknown'
+//（共通教育科目は 'common'、教職課程科目は 'qualification'）。
+
+import { departments, academicYear, sources } from './manifest.js';
+
+export { departments, academicYear, sources };
+
+export const UNIVERSITY_ID = 'kyotoSangyo';
+export const UNIVERSITY_NAME = '京都産業大学';
+
+const indexCache = new Map();
+const detailCache = new Map();
+
+export function getDepartmentMeta(departmentId) {
+  return departments.find(d => d.departmentId === departmentId) || null;
+}
+
+export async function loadDepartmentIndex(departmentId) {
+  if (indexCache.has(departmentId)) return indexCache.get(departmentId);
+  try {
+    const mod = await import(`./index/${departmentId}.js`);
+    indexCache.set(departmentId, mod.courses);
+    return mod.courses;
+  } catch {
+    indexCache.set(departmentId, []);
+    return [];
+  }
+}
+
+/**
+ * その学科の detail をまとめて返す。
+ * 将来像のおすすめ判定（到達目標の原文との照合）のように、
+ * 1科目ずつではなく学科ぶん全体を見たいときに使う。
+ */
+export async function loadDetailMap(departmentId) {
+  if (!detailCache.has(departmentId)) {
+    try {
+      const mod = await import('./detail/' + departmentId + '.js');
+      detailCache.set(departmentId, mod.details);
+    } catch {
+      detailCache.set(departmentId, {});
+    }
+  }
+  return detailCache.get(departmentId);
+}
+
+export async function loadDetail(departmentId, courseId) {
+  if (!detailCache.has(departmentId)) {
+    try {
+      const mod = await import(`./detail/${departmentId}.js`);
+      detailCache.set(departmentId, mod.details);
+    } catch {
+      detailCache.set(departmentId, {});
+    }
+  }
+  return detailCache.get(departmentId)[courseId] || null;
+}
+
+/**
+ * 既存アプリの courses 配列と同じ形にする。
+ * 満足度・難易度・レビューは公式情報に無いため null / 空のままにする。
+ */
+export function toAppCourse(entry) {
+  const meta = getDepartmentMeta(entry.departmentId);
+  const first = entry.schedule && entry.schedule.length ? entry.schedule[0] : null;
+
+  return {
+    // 既存UIが参照するフィールド
+    id: Number('7' + entry.syllabusId),   // 他大学のIDと衝突しないよう接頭辞を付ける
+    title: entry.courseName,
+    subtitle: entry.subtitle || (meta ? `${meta.faculty} ${meta.department}` : ''),
+    category: entry.category || (meta ? meta.faculty : ''),
+    university: UNIVERSITY_NAME,
+    universityId: UNIVERSITY_ID,
+    faculty: meta ? meta.faculty : '',
+    credits: entry.credits,
+    semester: entry.semester,
+    year: entry.targetGrades || [],
+    // 曜日・時限は公式に取得できたものだけ入れる。取れなければ null（未登録）。
+    day: first ? first.day : null,
+    period: first ? first.periods[0] : null,
+    professorId: null,
+    instructorNames: entry.instructors || [],
+    videoUrl: '',
+    thumbnail: '',
+    description: '',
+    skills: [],
+    evaluation: null,
+    reviews: [],
+    careerTags: [],
+    satisfaction: null,
+    difficulty: null,
+    semesterEnrollCount: null,
+    format: null,
+    classMinutes: null,
+    classroom: entry.classroom,
+    textbook: null,
+    difficultyReason: null,
+    yearNote: '',
+
+    // 公式データ
+    courseId: entry.courseId,
+    facultyId: entry.facultyId,
+    departmentId: entry.departmentId,
+    majorId: entry.majorId,
+    academicYear: entry.academicYear,
+    admissionYear: entry.admissionYear,
+    admissionYears: [],
+    targetGrades: entry.targetGrades || [],
+    courseCode: entry.courseCode,
+    classLabel: entry.classLabel,
+    requiredType: entry.requiredType,
+    semesterCode: entry.semesterCode,
+    schedule: entry.schedule || [],
+    scheduleStatus: entry.scheduleStatus,
+    weeklyPeriods: null,
+    campus: entry.campus,
+    classCount: 1,
+    classIndex: 1,
+    syllabusUrl: entry.syllabusUrl,
+    requirementSourceUrl: entry.requirementSourceUrl,
+    verified: entry.verified,
+    dataSource: 'official'
+  };
+}
+
+/** 全学部・全学科の学生が履修対象になり得る区分 */
+export function universityWideDepartmentIds() {
+  return departments.filter(d => d.scope === 'university_wide').map(d => d.departmentId);
+}
+
+export async function loadCoursesForDepartment(departmentId) {
+  const ids = [...new Set([departmentId, ...universityWideDepartmentIds()].filter(Boolean))];
+  const lists = await Promise.all(ids.map(loadDepartmentIndex));
+  return lists.flat().map(toAppCourse);
+}

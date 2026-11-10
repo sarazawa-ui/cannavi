@@ -1,0 +1,552 @@
+{
+  "_comment": "武庫川女子大学 2025年度入学生用『履修便覧』建築学部 建築学科 の科目一覧を転記したもの。必修判定の唯一の根拠。科目必修欄の凡例は便覧本文より『必=必修科目 / 選必=選択必修科目』。空欄は選択科目。",
+  "source_url": "https://www.mukogawa-u.ac.jp/gakuin/syllabus/binran/pdf/d_2025/d-2025_r08_01.pdf",
+  "source_index_url": "https://www.mukogawa-u.ac.jp/gakuin/syllabus/binran/binran-frame.htm",
+  "entry_year": 2025,
+  "university": "武庫川女子大学",
+  "faculty": "建築学部",
+  "department": "建築学科",
+  "graduation_requirements": {
+    "total_credits_min": 128,
+    "kyotsu_elective_min": 6,
+    "kiso_required": 14,
+    "senmon_required": 100,
+    "senmon_required_elective_min": 8,
+    "senmon_total_min": 108
+  },
+  "course_form_legend": {
+    "実": "実験・実習・実技科目",
+    "外": "学外実習科目",
+    "論": "論文・研究等"
+  },
+  "required_legend": {
+    "必": "必修科目",
+    "選必": "選択必修科目",
+    "": "選択科目"
+  },
+  "courses": [
+    {
+      "code": "25UARC1001",
+      "name": "初期演習Ⅰ",
+      "credits": 1,
+      "form": "",
+      "mark": "必",
+      "division": "基礎教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC1002",
+      "name": "初期演習Ⅱ（建築入門）",
+      "credits": 1,
+      "form": "",
+      "mark": "必",
+      "division": "基礎教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC1003",
+      "name": "建築英語Ⅰ",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "基礎教育科目",
+      "termMark": "◎"
+    },
+    {
+      "code": "25UARC1004",
+      "name": "建築英語Ⅱ",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "基礎教育科目",
+      "termMark": "◎"
+    },
+    {
+      "code": "25UARC2001",
+      "name": "建築英語Ⅲ",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "基礎教育科目",
+      "termMark": "◎"
+    },
+    {
+      "code": "25UARC2002",
+      "name": "建築英語Ⅳ",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "基礎教育科目",
+      "termMark": "◎"
+    },
+    {
+      "code": "25UARC1005",
+      "name": "建築数学",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "基礎教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC1006",
+      "name": "建築物理",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "基礎教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC1201",
+      "name": "空間表現演習Ⅰ",
+      "credits": 5,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "⑤"
+    },
+    {
+      "code": "25UARC1202",
+      "name": "空間表現演習Ⅱ",
+      "credits": 5,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "⑤"
+    },
+    {
+      "code": "25UARC2211",
+      "name": "建築設計演習Ⅰ",
+      "credits": 5,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "⑤"
+    },
+    {
+      "code": "25UARC2212",
+      "name": "建築設計演習Ⅱ",
+      "credits": 5,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "⑤"
+    },
+    {
+      "code": "25UARC3211",
+      "name": "建築設計演習Ⅲ",
+      "credits": 6,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "⑥"
+    },
+    {
+      "code": "25UARC3212",
+      "name": "建築設計演習Ⅳ",
+      "credits": 6,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "⑥"
+    },
+    {
+      "code": "25UARC4211",
+      "name": "建築設計演習Ⅴ",
+      "credits": 6,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "⑥"
+    },
+    {
+      "code": "25UARC1203",
+      "name": "図学・情報基礎演習Ⅰ",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "◎"
+    },
+    {
+      "code": "25UARC1204",
+      "name": "図学・情報基礎演習Ⅱ",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "◎"
+    },
+    {
+      "code": "25UARC2201",
+      "name": "ＣＡＤ・ＣＧ応用演習Ⅰ",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "◎"
+    },
+    {
+      "code": "25UARC2202",
+      "name": "ＣＡＤ・ＣＧ応用演習Ⅱ",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "◎"
+    },
+    {
+      "code": "25UARC4212",
+      "name": "卒業研究",
+      "credits": 6,
+      "form": "論",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC1321",
+      "name": "現代建築論",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC2321",
+      "name": "建築設計計画Ⅰ",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC2322",
+      "name": "建築設計計画Ⅱ",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC3321",
+      "name": "建築設計計画Ⅲ",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC3322",
+      "name": "建築設計計画Ⅳ",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC1323",
+      "name": "日本建築史",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC1324",
+      "name": "世界建築史",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC2323",
+      "name": "近代建築史",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC2331",
+      "name": "建築環境工学Ⅰ",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC2332",
+      "name": "建築環境工学Ⅱ",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC2334",
+      "name": "建築環境工学実験",
+      "credits": 2,
+      "form": "実",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "◎"
+    },
+    {
+      "code": "25UARC3332",
+      "name": "建築環境工学Ⅲ",
+      "credits": 2,
+      "form": "",
+      "mark": "選必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC3341",
+      "name": "建築設備Ⅰ",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC4341",
+      "name": "建築設備Ⅱ",
+      "credits": 2,
+      "form": "",
+      "mark": "選必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC2351",
+      "name": "建築構造力学Ⅰ",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC2352",
+      "name": "建築構造力学Ⅱ",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC4351",
+      "name": "地盤・振動論",
+      "credits": 2,
+      "form": "",
+      "mark": "選必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC1361",
+      "name": "建築一般構造Ⅰ",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC3361",
+      "name": "建築一般構造Ⅱ",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC3362",
+      "name": "建築各種構造",
+      "credits": 2,
+      "form": "",
+      "mark": "選必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC3371",
+      "name": "建築材料",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC3373",
+      "name": "建築構造材料実験",
+      "credits": 2,
+      "form": "実",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "◎"
+    },
+    {
+      "code": "25UARC3382",
+      "name": "建築生産",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC4381",
+      "name": "建築施工",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC1392",
+      "name": "建築法規Ⅰ",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC3391",
+      "name": "建築法規Ⅱ",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC2302",
+      "name": "都市計画・デザイン論",
+      "credits": 2,
+      "form": "",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC3302",
+      "name": "造園学",
+      "credits": 2,
+      "form": "",
+      "mark": "選必",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC4301",
+      "name": "測量実習",
+      "credits": 2,
+      "form": "実",
+      "mark": "必",
+      "division": "専門教育科目",
+      "termMark": "◎"
+    },
+    {
+      "code": "25UARC1401",
+      "name": "建築フィールドワークⅠＡ",
+      "credits": 1,
+      "form": "外",
+      "mark": "",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC1402",
+      "name": "建築フィールドワークⅠＢ",
+      "credits": 1,
+      "form": "外",
+      "mark": "",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC2401",
+      "name": "建築フィールドワークⅡＡ",
+      "credits": 1,
+      "form": "外",
+      "mark": "",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC2402",
+      "name": "建築フィールドワークⅡＢ",
+      "credits": 1,
+      "form": "外",
+      "mark": "",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC3401",
+      "name": "建築フィールドワークⅢＡ",
+      "credits": 1,
+      "form": "外",
+      "mark": "",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC3402",
+      "name": "建築フィールドワークⅢＢ",
+      "credits": 1,
+      "form": "外",
+      "mark": "",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC4401",
+      "name": "建築フィールドワークⅣ",
+      "credits": 1,
+      "form": "外",
+      "mark": "",
+      "division": "専門教育科目",
+      "termMark": "○"
+    },
+    {
+      "code": "25UARC2400",
+      "name": "海外研修",
+      "credits": 2,
+      "form": "外",
+      "mark": "",
+      "division": "専門教育科目",
+      "note": "最少催行人数に満たない場合など、事情により開講されないことがある。",
+      "termMark": "○"
+    }
+  ],
+  "term_mark_legend": {
+    "○": "週1回開講",
+    "◎": "週2回又は週1回2時限連続開講",
+    "⑤": "週5時限開講",
+    "⑥": "週6時限開講"
+  },
+  "campus": "上甲子園キャンパス",
+  "campus_source_url": "https://www.mukogawa-u.ac.jp/~kyoumuka/map/index.html",
+  "schedule_note": "履修便覧・シラバスとも、建築学科の科目の開講曜日・時限は公開されていない。開講形態マーク（週コマ数）のみ公開されている。"
+}

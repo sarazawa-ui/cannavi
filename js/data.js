@@ -391,117 +391,6 @@ export const courses = [
     ],
     careerTags: ["エンジニア", "データサイエンティスト", "研究者", "プロダクトマネージャー"]
   },
-  {
-    id: 11,
-    title: "保育と発達心理",
-    subtitle: "子どもの発達を現場で学ぶ",
-    category: "教育学",
-    professorId: 4,
-    day: "月",
-    period: 3,
-    credits: 2,
-    semester: "春学期",
-    year: [1, 2, 3],
-    faculty: "教育学部",
-    university: "武庫川女子大学",
-    difficulty: 2,
-    satisfaction: 4.6,
-    semesterEnrollCount: 132,
-    format: "対面",
-    classMinutes: 90,
-    classroom: "教育学部棟E201",
-    textbook: { required: true, name: "保育と発達心理学入門", price: 2600 },
-    difficultyReason: {
-      creditRate: 89,
-      homeworkLoad: "普通",
-      attendanceStrict: true,
-      reason: "レポート課題が多いが実習との連動があり取り組みやすい。出席点が評価に影響"
-    },
-    yearNote: "1〜3年次対象",
-    videoUrl: "videos/intro.mp4",
-    syllabusUrl: "https://www.mukogawa-u.ac.jp/~kyoumuka/syllabus/2025/syl_2025.htm",
-    sourceNote: "武庫川女子大学 2025年度シラバス掲載の学部体系に準拠して反映",
-    reviews: [
-      { studentName: "EEさん (教育学部2年)", rating: 5, text: "実習前に受けてよかった授業。子どもの見方が変わりました。", skill: "発達段階に応じた声かけができるようになった" },
-      { studentName: "FFさん (文学部1年)", rating: 4, text: "事例が多くて分かりやすい。レポートは多いですが学びが深いです。", skill: "観察内容を根拠を持って記述できるようになった" },
-      { studentName: "GGさん (教育学部3年)", rating: 5, text: "先生のフィードバックが丁寧で、実習にそのまま活かせました。", skill: "子ども理解に基づく支援計画を立てられるようになった" }
-    ],
-    careerTags: ["研究者", "公務員", "コンサルタント"]
-  },
-  {
-    id: 12,
-    title: "社会安全学総論１",
-    subtitle: "社会安全学の基礎を学ぶ導入科目",
-    category: "社会安全学",
-    professorId: 4,
-    day: "水",
-    period: 3,
-    credits: 2,
-    semester: "春学期",
-    year: [1],
-    faculty: "社会安全学部",
-    university: "関西大学",
-    difficulty: 2,
-    satisfaction: 4.2,
-    semesterEnrollCount: 160,
-    format: "対面",
-    classMinutes: 90,
-    classroom: "社会安全学部棟100番教室",
-    textbook: { required: false, note: "プリント配布・LMSで資料提供" },
-    difficultyReason: {
-      creditRate: 87,
-      homeworkLoad: "普通",
-      attendanceStrict: true,
-      reason: "1年次必修に近い導入科目。出席管理が厳しく、複数教員によるオムニバス形式"
-    },
-    yearNote: "1年次のみ",
-    videoUrl: "videos/intro.mp4",
-    syllabusUrl: "https://syllabus3.jm.kansai-u.ac.jp/syllabus/search/curri/2026/10/220/202610220010ZZZZ_.html?nendo=0;bu=0;gakubu=11;gakka=0;senko=0;couse=0;def_gakubu=",
-    sourceNote: "関西大学 2026年度カリキュラム検索（社会安全学総論1・春学期 水3・2単位）を反映",
-    reviews: [
-      { studentName: "HHさん (社会安全学部1年)", rating: 4, text: "社会安全学の全体像がつかめる導入授業で、専門科目の見通しが立ちました。", skill: "リスク分野を俯瞰して理解できるようになった" },
-      { studentName: "IIさん (社会安全学部1年)", rating: 4, text: "学際的な内容で面白い。基礎知識を広く学ぶのに向いています。", skill: "社会課題を安全の観点で整理できるようになった" },
-      { studentName: "JJさん (社会安全学部1年)", rating: 5, text: "他科目に進む前に受けると理解が深まる授業でした。", skill: "社会安全学の基礎用語を説明できるようになった" }
-    ],
-    careerTags: ["公務員", "研究者", "コンサルタント"]
-  },
-  {
-    id: 13,
-    title: "データ活用と社会課題",
-    subtitle: "統計で社会を読み解く",
-    category: "情報科学",
-    professorId: 1,
-    day: "金",
-    period: 1,
-    credits: 2,
-    semester: "春学期",
-    year: [1, 2, 3, 4],
-    faculty: "現代社会学部",
-    university: "京都産業大学",
-    difficulty: 3,
-    satisfaction: 4.5,
-    semesterEnrollCount: 165,
-    format: "ハイブリッド",
-    classMinutes: 100,
-    classroom: "4号館401教室（オンライン併用）",
-    textbook: { required: false, note: "資料配布・Excel・Python両対応の演習資料あり" },
-    difficultyReason: {
-      creditRate: 81,
-      homeworkLoad: "普通",
-      attendanceStrict: false,
-      reason: "文系・理系問わず受講可能な設計。政策提案演習など実践課題があり準備が必要"
-    },
-    yearNote: "全学年対象",
-    videoUrl: "videos/intro.mp4",
-    syllabusUrl: "https://syllabus.kyoto-su.ac.jp/syllabus_search/search/search/",
-    sourceNote: "京都産業大学 シラバス検索システム掲載の項目体系に準拠して反映",
-    reviews: [
-      { studentName: "KKさん (現代社会学部2年)", rating: 5, text: "社会問題を数字で考える視点が身につきました。扱うテーマが身近で面白いです。", skill: "統計から根拠ある主張を組み立てられるようになった" },
-      { studentName: "LLさん (経済学部1年)", rating: 4, text: "ExcelとPythonの両方を使えるのが良い。最初は難しいけどサポートが手厚いです。", skill: "データを可視化して説明できるようになった" },
-      { studentName: "MMさん (法学部3年)", rating: 4, text: "政策提案の演習が実践的。文系でも取り組める構成でした。", skill: "データ根拠のある提案書が作れるようになった" }
-    ],
-    careerTags: ["データサイエンティスト", "研究者", "公務員", "コンサルタント"]
-  }
 ];
 
 const fictionalUniversities = new Set([
@@ -1097,134 +986,11 @@ function buildCatalogCourses() {
   let nextId = Math.max(...courses.map(c => c.id)) + 1;
   const generated = [];
 
-  // 武庫川女子大学: 建築学科の科目一覧を優先して検索用科目を生成
-  const mukogawaSource = universitySyllabusCatalogs.mukogawa.architectureCourses?.length
-    ? universitySyllabusCatalogs.mukogawa.architectureCourses
-    : universitySyllabusCatalogs.mukogawa.departments.map(d => ({ title: `${d}入門`, teacher: "担当教員" }));
+  // 武庫川女子大学の授業は公式データ（2026年度シラバス＋履修便覧）を
+  //  js/curriculum/mukogawa/ から遅延ロードする。ここでは生成しない。
 
-  mukogawaSource.forEach((course, i) => {
-    const day = ["月", "火", "水", "木", "金"][i % 5];
-    const instructorNames = splitInstructorNames(course.teacher);
-    generated.push({
-      id: nextId++,
-      title: course.title,
-      subtitle: "武庫川女子大学 建築学科シラバス掲載科目",
-      category: "建築学",
-      professorId: (i % 5) + 1,
-      day,
-      period: (i % 4) + 1,
-      credits: 2,
-      semester: i % 2 === 0 ? "前期" : "後期",
-      year: [1, 2, 3, 4],
-      faculty: "建築学部",
-      university: "武庫川女子大学",
-      difficulty: 3,
-      satisfaction: 4.3,
-      enrollCount: 80 + i * 4,
-      videoUrl: "videos/intro.mp4",
-      thumbnail: "",
-      description: `武庫川女子大学 建築学部 建築学科シラバス掲載科目。担当教員: ${course.teacher}`,
-      instructorNames,
-      skills: ["建築設計", "空間把握", "構造理解", "表現力"],
-      evaluation: { test: 30, report: 30, attendance: 30, other: 10 },
-      reviews: [
-        { studentName: "在学生", rating: 4, text: "分野全体を把握しやすい授業でした。", skill: "学科の学びを体系的に理解できた" }
-      ],
-      careerTags: getCareerTagsForGeneratedCourse({
-        university: "武庫川女子大学",
-        title: course.title,
-        faculty: "建築学部",
-        category: "建築学"
-      }),
-      syllabusUrl: universitySyllabusCatalogs.mukogawa.syllabusUrl
-    });
-  });
-
-  // 関西大学: 取得済み科目一覧から検索用科目を生成
-  const kansaiSource = universitySyllabusCatalogs.kansai.expandedCourses?.length
-    ? universitySyllabusCatalogs.kansai.expandedCourses
-    : universitySyllabusCatalogs.kansai.sampledCourses;
-  kansaiSource.forEach((course, i) => {
-    const parsed = parseScheduleText(course.schedule);
-    const instructorNames = splitInstructorNames(course.teacher);
-    generated.push({
-      id: nextId++,
-      title: course.title,
-      subtitle: `時間割コード ${course.code}`,
-      category: "社会安全学",
-      professorId: (i % 5) + 1,
-      day: parsed.day,
-      period: parsed.period,
-      credits: course.credits,
-      semester: parsed.semester,
-      year: [1, 2],
-      faculty: "社会安全学部",
-      university: "関西大学",
-      difficulty: 3,
-      satisfaction: 4.2,
-      enrollCount: 90 + i * 7,
-      videoUrl: "videos/intro.mp4",
-      thumbnail: "",
-      description: `関西大学カリキュラム検索掲載科目。担当者: ${course.teacher} / 曜限: ${course.schedule}`,
-      instructorNames,
-      skills: ["リスク分析", "社会課題理解", "実践力", "データ活用"],
-      evaluation: { test: 30, report: 30, attendance: 20, other: 20 },
-      reviews: [
-        { studentName: "履修者", rating: 4, text: "実務に近い観点で学べる科目でした。", skill: "安全分野の基礎を習得" }
-      ],
-      careerTags: getCareerTagsForGeneratedCourse({
-        university: "関西大学",
-        title: course.title,
-        faculty: "社会安全学部",
-        category: "社会安全学"
-      }),
-      syllabusUrl: universitySyllabusCatalogs.kansai.syllabusUrl
-    });
-  });
-
-  // 京都産業大学: 開講学部等×シラバス項目で検索用科目を拡充
-  const kyotoGenerated = [];
-  universitySyllabusCatalogs.kyotoSangyo.faculties.forEach((faculty, i) => {
-    kyotoGenerated.push({ faculty, focus: "授業概要" });
-    kyotoGenerated.push({ faculty, focus: "授業の到達目標" });
-  });
-
-  kyotoGenerated.forEach((item, i) => {
-    const instructorNames = ["シラバス検索結果参照"];
-    generated.push({
-      id: nextId++,
-      title: `${item.faculty}シラバス探究`,
-      subtitle: `${item.focus}を中心に学ぶ`,
-      category: "教養",
-      professorId: (i % 5) + 1,
-      day: ["月", "火", "水", "木", "金"][i % 5],
-      period: ((i + 1) % 4) + 1,
-      credits: 2,
-      semester: i % 2 === 0 ? "前期" : "後期",
-      year: [1, 2, 3, 4],
-      faculty: item.faculty,
-      university: "京都産業大学",
-      difficulty: 2,
-      satisfaction: 4.0,
-      enrollCount: 70 + i * 5,
-      videoUrl: "videos/intro.mp4",
-      thumbnail: "",
-      description: "京都産業大学シラバス検索で示される項目に沿って学修計画を立てるための検索用科目データです。",
-      instructorNames,
-      skills: ["履修計画", "情報整理", "自己管理", "学修設計"],
-      evaluation: { test: 20, report: 40, attendance: 30, other: 10 },
-      reviews: [
-        { studentName: "履修者", rating: 4, text: "シラバスの読み方がわかり履修計画に役立ちました。", skill: "学修計画を立てられるようになった" }
-      ],
-      careerTags: getCareerTagsForGeneratedCourse({
-        university: "京都産業大学",
-        title: `${item.faculty}シラバス探究`,
-        faculty: item.faculty,
-        category: "教養"
-      }),
-      syllabusUrl: universitySyllabusCatalogs.kyotoSangyo.syllabusUrl
-    });
-  });
+  // 関西大学は公式シラバスから取得したデータを js/curriculum/kansai/ から遅延ロードする。
+  // 京都産業大学は公式データが未取得のため、ここでは生成しない（画面では「データ未登録」と表示）。
 
   return generated;
 }
@@ -1244,6 +1010,134 @@ const generatedCourses = buildCatalogCourses().map(c => ({
   ...c  // 上書き（既存フィールドが優先される）
 }));
 courses.push(...generatedCourses);
+
+// ===== 大学単位のデータ分離 =====
+// すべての授業に universityId を持たせ、検索・表示・時間割では必ずこれで絞り込む。
+// 大学を追加するときは、この対応表と js/curriculum/universities.js の両方に足す。
+export const UNIVERSITY_ID_BY_NAME = {
+  '武庫川女子大学': 'mukogawa',
+  '関西大学': 'kansai',
+  '京都産業大学': 'kyotoSangyo'
+};
+
+export const UNIVERSITY_NAME_BY_ID = Object.fromEntries(
+  Object.entries(UNIVERSITY_ID_BY_NAME).map(([name, id]) => [id, name])
+);
+
+courses.forEach(c => {
+  c.universityId = UNIVERSITY_ID_BY_NAME[c.university] || null;
+});
+
+// ===== 開講曜日・時限の内部表現を統一する =====
+// 旧データは day: "水" / period: 3（単一値・日本語）、
+// 公式データと時間割は schedule: [{ dayOfWeek: "wednesday", day: "水", periods: [3] }]。
+// 検索・時間割のどちらからも同じ形で扱えるよう、ここで schedule に寄せる。
+// 表示用の day / period はそのまま残すので、既存の画面は変更不要。
+const DAY_CODE_BY_JP = {
+  '月': 'monday', '火': 'tuesday', '水': 'wednesday',
+  '木': 'thursday', '金': 'friday', '土': 'saturday', '日': 'sunday'
+};
+
+export function normalizeCourseSchedule(c) {
+  if (Array.isArray(c.schedule) && c.schedule.length) {
+    // 公式データ側に dayOfWeek が無い場合の保険
+    c.schedule.forEach(s => {
+      if (!s.dayOfWeek && s.day) s.dayOfWeek = DAY_CODE_BY_JP[s.day] || null;
+      if (!Array.isArray(s.periods)) s.periods = s.period != null ? [Number(s.period)] : [];
+    });
+    return;
+  }
+  if (c.day && c.period != null) {
+    c.schedule = [{
+      dayOfWeek: DAY_CODE_BY_JP[c.day] || null,
+      day: c.day,
+      periods: [Number(c.period)]
+    }];
+  } else {
+    c.schedule = [];
+  }
+}
+
+courses.forEach(normalizeCourseSchedule);
+
+/**
+ * 指定した大学の授業だけを返す。universityId が未指定なら全件（未設定時の従来動作）。
+ *
+ * facultyId / departmentId を渡すと、その学科の授業だけに絞る。
+ * 共通教育科目・資格課程科目のように「全学部・全学科が履修対象」の区分は常に含める。
+ * 学科を切り替えたとき、前の学科の授業が残らないようにするための絞り込み。
+ */
+const UNIVERSITY_WIDE_DEPARTMENT_IDS = new Set(['kyotsu', 'shikaku', 'kyoshoku', 'yugo']);
+
+export function getCoursesForUniversity(universityId, scope = {}) {
+  if (!universityId) return courses;
+
+  const inUniversity = courses.filter(c => c.universityId === universityId);
+  const { facultyId, departmentId } = scope;
+  if (!facultyId && !departmentId) return inUniversity;
+
+  return inUniversity.filter(c => {
+    // 全学部共通の区分は学科に関係なく履修対象
+    if (UNIVERSITY_WIDE_DEPARTMENT_IDS.has(c.departmentId)) return true;
+
+    // 学科IDを持たない授業は絞り込みの判断材料がないため除外しない
+    if (!c.departmentId && !c.facultyId) return true;
+
+    if (departmentId && c.departmentId) return c.departmentId === departmentId;
+    if (facultyId && c.facultyId) return c.facultyId === facultyId;
+    return true;
+  });
+}
+
+// ===== 公式授業データの遅延ロード =====
+// 件数が多いため、選択中の学科ぶんだけを読み込む。
+// 対応大学ごとに loader.js を用意し、同じ関数で呼び出せるようにする。
+
+const LOADERS = {
+  mukogawa: () => import('./curriculum/mukogawa/loader.js'),
+  kansai: () => import('./curriculum/kansai/loader.js'),
+  kyotoSangyo: () => import('./curriculum/kyotoSangyo/loader.js')
+};
+
+export function hasCourseLoader(universityId) {
+  return Boolean(LOADERS[universityId]);
+}
+
+const loadedDepartments = new Set();
+
+function loadKey(universityId, departmentId) {
+  return universityId + '/' + departmentId;
+}
+
+export function isDepartmentLoaded(universityId, departmentId) {
+  return loadedDepartments.has(loadKey(universityId, departmentId));
+}
+
+/**
+ * 指定した大学・学科の授業を courses に取り込む。何度呼んでも重複しない。
+ * @returns {Promise<{added: number, ok: boolean, error: string|null}>}
+ */
+export async function loadDepartmentCourses(universityId, departmentId) {
+  if (!universityId || !departmentId) return { added: 0, ok: true, error: null };
+  if (!LOADERS[universityId]) return { added: 0, ok: true, error: null };
+  if (isDepartmentLoaded(universityId, departmentId)) return { added: 0, ok: true, error: null };
+
+  try {
+    const { loadCoursesForDepartment } = await LOADERS[universityId]();
+    const loaded = await loadCoursesForDepartment(departmentId);
+
+    const existing = new Set(courses.map(c => c.id));
+    const fresh = loaded.filter(c => !existing.has(c.id));
+    fresh.forEach(normalizeCourseSchedule);
+    courses.push(...fresh);
+
+    loadedDepartments.add(loadKey(universityId, departmentId));
+    return { added: fresh.length, ok: true, error: null };
+  } catch (err) {
+    // 読み込みに失敗したら「取得失敗」として画面に出せるように返す
+    return { added: 0, ok: false, error: err.message || String(err) };
+  }
+}
 
 // ===== プロフィール管理 =====
 
