@@ -26,13 +26,52 @@ export const OCCUPATIONS = [
     approvedOn: null,
     // 各グループ：terms のどれか1つが到達目標に含まれていれば、そのグループは「一致」。
     // 同じグループの語が何回出ても加点は1回だけ。
+    //
+    // core: true  … 中核語。1つ以上当たらないと候補にしない
+    // core: false … 補助語。点数を足すだけで、単独では候補にならない
+    //
+    // 語は1つも減らしていない。他の分野でも使われる語だけを補助語に移した。
+    // weight と minScore は、もとの表（2/2/1/1・minScore 2）を2倍にしたもの。
+    // 判定の強弱はもとのままで、補助語だけでは届かないようにしている。
+    //
+    // 「プログラム」「ネットワーク」は1語だと技術用語と一般語が混ざるため補助語にした。
+    // そのままだと「コンピュータネットワークの基礎」「情報処理」のような本物まで
+    // 落ちてしまうので、技術用法でだけ使われる複合語を中核語に足している。
+    // 足した語はすべて、関西大学の到達目標の原文に実在する形。こちらで考えた語ではない。
     keywordGroups: [
-      { label: "プログラミング", weight: 2, terms: ["プログラミング", "プログラム", "コーディング", "ソフトウェア開発", "Python", "Java", "C言語", "アルゴリズム"] },
-      { label: "データベース・ネットワーク", weight: 2, terms: ["データベース", "ネットワーク", "データ構造", "情報システム", "情報セキュリティ"] },
-      { label: "データ分析・AI", weight: 1, terms: ["データ分析", "機械学習", "人工知能", "AI", "統計解析"] },
-      { label: "システム設計・開発手法", weight: 1, terms: ["システム設計", "要件定義", "ソフトウェア工学", "システム開発"] },
+      { label: "プログラミング", core: true, weight: 4, terms: [
+        "プログラミング", "コーディング", "ソフトウェア開発", "Python", "Java", "C言語", "アルゴリズム",
+        // 「プログラム」の技術用法。原文の例：
+        //   「アルゴリズムをプログラム言語で実装する」
+        //   「設計した制御器をプログラムとして実装できる」
+        //   「プログラムの仕組み、データの取扱いに関する基本的な考え方を理解する」
+        // 一般用法（国際協力プログラム／アドベンチャープログラム）はこの形を取らない。
+        "プログラム言語", "プログラムを作成", "プログラムを読み",
+        "プログラムとして記述", "プログラムとして実装", "プログラムの仕組み"
+      ] },
+      { label: "データベース・ネットワーク", core: true, weight: 4, terms: [
+        "データベース", "データ構造", "情報システム", "情報セキュリティ",
+        // 「ネットワーク」の技術用法。原文の例：
+        //   「コンピュータネットワーク上で行われている情報のやり取り」
+        //   「無線通信ネットワークの基礎理論」
+        //   「ネットワークアプリケーション」
+        // 一般用法（ネットワーク社会／相互協力ネットワーク）はこの形を取らない。
+        "コンピュータネットワーク", "通信ネットワーク", "ネットワークアプリケーション"
+      ] },
+      // ニューラルネットワークは単独で十分に技術的なので、独立した中核グループにした
+      // （データ分析・AI に入れると点数が足りず候補にならないため）。
+      { label: "ニューラルネットワーク", core: true, weight: 4, terms: ["ニューラルネットワーク"] },
+      { label: "データ分析・AI", core: true, weight: 2, terms: ["データ分析", "機械学習", "人工知能", "統計解析"] },
+      { label: "システム設計・開発手法", core: true, weight: 2, terms: ["システム設計", "要件定義", "ソフトウェア工学", "システム開発"] },
+      // 補助語。もとの表にあった語のうち、他の意味でも広く使われるもの。
+      //   プログラム   … 運動プログラム・研修プログラム・アドベンチャープログラム
+      //   ネットワーク … 人的ネットワーク・ネットワーク組織
+      //   AI          … 2文字のため英文の explain / available / training などにも当たる
+      //                  （関西大学 商学科で実測：到達目標1,846件中138件が "ai" を含み、
+      //                    本当にAI・人工知能の話だったのは12件だけ）
+      { label: "プログラム・ネットワーク・AI", core: false, weight: 1, terms: ["プログラム", "ネットワーク", "AI"] },
     ],
-    minScore: 2, // この点数以上の科目だけをおすすめに出す
+    minScore: 4, // この点数以上の科目だけをおすすめに出す
   },
 ];
 
@@ -54,14 +93,23 @@ export function scoreCourse(learningGoalsRaw, occupation) {
   const text = normalize(learningGoalsRaw);
   let score = 0;
   const reasons = [];
+  let coreHits = 0;
   for (const g of occupation.keywordGroups) {
     const hit = g.terms.find((t) => text.includes(normalize(t)));
     if (hit) {
       score += g.weight;
-      reasons.push({ group: g.label, term: hit, snippet: snippetAround(learningGoalsRaw, hit) });
+      reasons.push({ group: g.label, term: hit, snippet: snippetAround(learningGoalsRaw, hit), core: Boolean(g.core) });
+      if (g.core) coreHits += 1;
     }
   }
-  return { score, reasons };
+
+  // 中核語（core: true）を持つ表では、中核語に1つも当たらない科目は候補にしない。
+  // 補助語だけの一致は 0点にして落とす。
+  // core を1つも書いていない表は、これまでどおり点数だけで判定する。
+  const hasCoreGroup = occupation.keywordGroups.some((g) => g.core);
+  if (hasCoreGroup && coreHits === 0) return { score: 0, reasons: [], coreHits: 0 };
+
+  return { score, reasons, coreHits };
 }
 
 // 利用者が選んだ職業（複数可）から、おすすめ科目を作る

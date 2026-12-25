@@ -163,6 +163,11 @@ function parseArrayValues(js, name) {
  * カリキュラム検索結果のURLは、これらのコードを順につないだファイル名になっている。
  *   .../curri/<年度>/<部>/<学部>/<年度><部><学部><学科><専修><コース>_.html
  */
+/** 階層データの「指定なし」の枝。val が「----------」のように記号だけになっている */
+function isPlaceholder(val) {
+  return !val || !/[^\-\s_]/.test(val);
+}
+
 function buildLeaves(js) {
   const key = ACADEMIC_YEAR + '_' + BU;
   const gakubu = parseArrayValues(js, 'gakubu').filter(x => x.pcd === key);
@@ -175,9 +180,16 @@ function buildLeaves(js) {
     for (const k of gakka.filter(x => x.pcd === key + '_' + g.cd)) {
       for (const s of senko.filter(x => x.pcd === key + '_' + g.cd + '_' + k.cd)) {
         for (const c of couse.filter(x => x.pcd === key + '_' + g.cd + '_' + k.cd + '_' + s.cd)) {
+          // 専修・専攻・コース。大学は学科の下にこの層を置き、層ごとに科目表を分けている。
+          // 指定なしの枝は val が「----------」になっているので、名前のある枝だけを扱う。
+          const senkoName = isPlaceholder(s.val) ? null : s.val;
+          const couseName = isPlaceholder(c.val) ? null : c.val;
+          const majorName = senkoName || couseName;
           leaves.push({
             facultyName: g.val,
             departmentName: k.val,
+            majorId: majorName ? s.cd + c.cd : null,
+            majorName,
             url: BASE + 'curri/' + ACADEMIC_YEAR + '/' + BU + '/' + g.cd + '/'
               + ACADEMIC_YEAR + BU + g.cd + k.cd + s.cd + c.cd + '_.html',
             cacheName: 'curri/' + ACADEMIC_YEAR + BU + g.cd + k.cd + s.cd + c.cd + '.html'
@@ -206,8 +218,10 @@ function parseCurriculum(html) {
     const name = m[2].trim();
     const code = m[3];
 
+    // 配当年次は「１年次」だけでなく「１〜４年次」「３・４年次」のように
+    // 範囲や並記でも書かれている。区切り記号を許さないと範囲表記を取りこぼす。
     const head = html.slice(Math.max(0, m.index - 400), m.index);
-    const gradeHit = /<p[^>]*>\s*([０-９0-9一二三四五六七八九]+年次[^<]*)<\/p>/g;
+    const gradeHit = /<p[^>]*>\s*([０-９0-9一二三四五六七八九]+(?:\s*[〜～~・,、，]\s*[０-９0-9一二三四五六七八九]+)*\s*年次[^<]*)<\/p>/g;
     let gm, gradeText = null;
     while ((gm = gradeHit.exec(head))) gradeText = gm[1].trim();
 
@@ -241,14 +255,25 @@ function parseCurriculum(html) {
   return rows;
 }
 
-/** 「１年次」→ [1]、「１・２年次」→ [1,2] */
+/**
+ * 配当年次の表記を年次の一覧にする。
+ *   「１年次」     → [1]
+ *   「１・２年次」  → [1, 2]      並記はその年次だけ
+ *   「２〜４年次」  → [2, 3, 4]   範囲は「２年次から４年次まで履修できる」意味なので間も含める
+ */
 const KANSUJI = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
 function parseGrades(text) {
   if (!text) return [];
-  const normalized = text.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+  const normalized = text
+    .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .replace(/[一二三四五六七八九]/g, c => String(KANSUJI[c]));
   const out = new Set();
+  for (const m of normalized.matchAll(/([1-9])\s*[〜～~]\s*([1-9])/g)) {
+    const from = Number(m[1]);
+    const to = Number(m[2]);
+    for (let g = Math.min(from, to); g <= Math.max(from, to); g++) out.add(g);
+  }
   for (const m of normalized.matchAll(/[1-9]/g)) out.add(Number(m[0]));
-  for (const m of normalized.matchAll(/[一二三四五六七八九]/g)) out.add(KANSUJI[m[0]]);
   return [...out].sort();
 }
 
@@ -348,8 +373,12 @@ async function main() {
     for (const row of parseCurriculum(html)) {
       // 同じ科目が複数の学科表に載る。行の内容は同じなので最初の1つを使い、
       // 「どの学科の表に載っていたか」だけ足していく。
-      if (!byCode.has(row.code)) byCode.set(row.code, { row, listings: new Set() });
+      if (!byCode.has(row.code)) byCode.set(row.code, { row, listings: new Set(), majors: new Set() });
       byCode.get(row.code).listings.add(leaf.facultyName + '|' + leaf.departmentName);
+      // どの専修・コースの科目表に載っていたかも覚える（学科＋専修で1つの鍵にする）
+      if (leaf.majorId) {
+        byCode.get(row.code).majors.add(DEPARTMENT_IDS[leaf.departmentName] + '|' + leaf.majorId);
+      }
     }
   }, (d, t) => console.log(`  ${d}/${t} ページ`));
 
@@ -420,12 +449,25 @@ async function main() {
     registerDept(FACULTY_IDS[l.facultyName], l.facultyName, DEPARTMENT_IDS[l.departmentName], l.departmentName, 'department');
   }
 
-  for (const [code, { row, listings }] of byCode) {
+  for (const [code, { row, listings, majors }] of byCode) {
     const hit = syllabi.get(code);
     const d = hit?.detail || null;
     if (!d) noSyllabus += 1;
 
     const abbrevs = splitFacultyAbbrevs(d?.gakubu);
+
+    // シラバスの「学部・研究科」欄は、その科目を開講している学部をすべて並べている。
+    // ここに載っていない学部の学生は履修できない。
+    // 例: 「法/文/経/商/社/政策」の科目は、社会安全学部や総合情報学部では取れない。
+    // 複数学部に開講されている科目は全学共通の区分に入れるが、
+    // どの学部が取れるかを openFacultyIds に残し、画面ではそれで絞り込む。
+    const openFacultyIds = [...new Set(
+      abbrevs.map(a => facultyByAbbrev.get(a))
+        .filter(Boolean)
+        .map(name => FACULTY_IDS[name])
+        .filter(Boolean)
+    )].sort();
+
     // 複数学部に開講されている科目は全学共通へ。
     // 1学部だけなら、その学部の中でこの科目を載せている学科すべてに入れる。
     // （政策創造学部の2学科のように、同じ科目が複数学科のカリキュラムに載るため、
@@ -465,6 +507,17 @@ async function main() {
       universityId: 'kansai',
       facultyId: target.facultyId,
       departmentId: target.departmentId,
+      // この科目を履修できる学部。シラバスの「学部・研究科」欄そのまま。
+      // 1学部だけの科目は空にせず、その学部1つを入れる。判定できなければ空配列
+      // （＝情報が無いので絞り込まない。推測で埋めない）。
+      openFacultyIds,
+      // この学科の中で、どの専修・専攻・コースの科目表に載っていたか。
+      // 大学が専修ごとに科目表を分けて公開しているので、それをそのまま持つ。
+      // 空なら専修の区別がない科目（＝その学科の誰でも対象）。
+      openMajorIds: [...majors]
+        .filter(m => m.startsWith(target.departmentId + '|'))
+        .map(m => m.split('|')[1])
+        .sort(),
       majorId: null,
       academicYear: ACADEMIC_YEAR,
       admissionYear: null,
@@ -498,6 +551,9 @@ async function main() {
     for (const target of targets) detailByDept.get(target.departmentId)[courseId] = {
       courseObjective: d?.learningGoals || '',
       courseDescription: d?.courseDescription || '',
+      // 授業方法（講義 / 演習 / 実験・実習・製図 / 外国語科目 / その他 ＋ 対面・オンデマンド）。
+      // 大学が区分を決めて公開している欄なので、そのまま入れる。推測で補わない。
+      teachingType: d?.teachingType || null,
       classPlan: d?.classPlan || '',
       gradingMethod,
       notes: [d?.notes, d?.feedback && 'フィードバックの方法: ' + d.feedback].filter(Boolean).join('\n\n') || '',
@@ -538,7 +594,22 @@ async function main() {
       path.join(outDir, 'detail', meta.departmentId + '.js'),
       header + '\nexport const details = ' + JSON.stringify(detailByDept.get(meta.departmentId)) + ';\n', 'utf8'
     );
-    manifestDepts.push({ ...meta, courseCount: list.length });
+    // その学科にある専修・専攻・コース。大学の階層データがそのまま出どころ。
+    // 科目表の中身が同じ（＝選んでも絞り込めない）場合は sharesCourses を立て、
+    // 画面でその旨を出せるようにする。
+    const majors = [...new Map(
+      leaves
+        .filter(l => DEPARTMENT_IDS[l.departmentName] === meta.departmentId && l.majorId)
+        .map(l => [l.majorId, { id: l.majorId, name: l.majorName }])
+    ).values()];
+    if (majors.length) {
+      const sets = majors.map(mj =>
+        list.filter(c => (c.openMajorIds || []).includes(mj.id)).map(c => c.courseCode).sort().join(','));
+      const distinct = new Set(sets).size;
+      manifestDepts.push({ ...meta, courseCount: list.length, majors, majorsShareCourses: distinct === 1 });
+    } else {
+      manifestDepts.push({ ...meta, courseCount: list.length });
+    }
   }
 
   await fs.writeFile(

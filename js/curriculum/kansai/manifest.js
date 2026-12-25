@@ -35,7 +35,58 @@ export const departments = [
   "departmentId": "sogo-jinbun",
   "department": "総合人文学科",
   "scope": "department",
-  "courseCount": 1030
+  "courseCount": 1030,
+  "majors": [
+   {
+    "id": "011ZZ",
+    "name": "英米文学英語学専修"
+   },
+   {
+    "id": "020ZZ",
+    "name": "英米文化専修"
+   },
+   {
+    "id": "040ZZ",
+    "name": "国語国文学専修（国文学）"
+   },
+   {
+    "id": "050ZZ",
+    "name": "国語国文学専修（国語学）"
+   },
+   {
+    "id": "113ZZ",
+    "name": "ヨーロッパ文化専修（フランス言語文化）"
+   },
+   {
+    "id": "132ZZ",
+    "name": "日本史・文化遺産学専修"
+   },
+   {
+    "id": "114ZZ",
+    "name": "ヨーロッパ文化専修（ドイツ言語文化）"
+   },
+   {
+    "id": "192ZZ",
+    "name": "教育文化専修"
+   },
+   {
+    "id": "230ZZ",
+    "name": "初等教育学専修"
+   },
+   {
+    "id": "201ZZ",
+    "name": "心理学専修"
+   },
+   {
+    "id": "241ZZ",
+    "name": "アジア文化専修（アジア文化）"
+   },
+   {
+    "id": "242ZZ",
+    "name": "アジア文化専修（中国言語文化）"
+   }
+  ],
+  "majorsShareCourses": false
  },
  {
   "facultyId": "keizai",
@@ -43,7 +94,26 @@ export const departments = [
   "departmentId": "keizai",
   "department": "経済学科",
   "scope": "department",
-  "courseCount": 474
+  "courseCount": 474,
+  "majors": [
+   {
+    "id": "210ZZ",
+    "name": "経済政策コース"
+   },
+   {
+    "id": "220ZZ",
+    "name": "歴史・思想コース"
+   },
+   {
+    "id": "230ZZ",
+    "name": "産業・企業経済コース"
+   },
+   {
+    "id": "240ZZ",
+    "name": "国際経済コース"
+   }
+  ],
+  "majorsShareCourses": true
  },
  {
   "facultyId": "shogaku",
@@ -51,7 +121,30 @@ export const departments = [
   "departmentId": "shogaku",
   "department": "商学科",
   "scope": "department",
-  "courseCount": 487
+  "courseCount": 487,
+  "majors": [
+   {
+    "id": "010ZZ",
+    "name": "流通専修"
+   },
+   {
+    "id": "020ZZ",
+    "name": "ファイナンス専修"
+   },
+   {
+    "id": "030ZZ",
+    "name": "国際ビジネス専修"
+   },
+   {
+    "id": "040ZZ",
+    "name": "マネジメント専修"
+   },
+   {
+    "id": "050ZZ",
+    "name": "会計専修"
+   }
+  ],
+  "majorsShareCourses": true
  },
  {
   "facultyId": "shakai",
@@ -59,7 +152,26 @@ export const departments = [
   "departmentId": "shakai",
   "department": "社会学科",
   "scope": "department",
-  "courseCount": 651
+  "courseCount": 651,
+  "majors": [
+   {
+    "id": "010ZZ",
+    "name": "社会学専攻"
+   },
+   {
+    "id": "021ZZ",
+    "name": "心理学専攻"
+   },
+   {
+    "id": "031ZZ",
+    "name": "メディア専攻"
+   },
+   {
+    "id": "041ZZ",
+    "name": "社会システムデザイン専攻"
+   }
+  ],
+  "majorsShareCourses": false
  },
  {
   "facultyId": "seisaku-sozo",
@@ -67,7 +179,18 @@ export const departments = [
   "departmentId": "seisaku",
   "department": "政策学科",
   "scope": "department",
-  "courseCount": 287
+  "courseCount": 287,
+  "majors": [
+   {
+    "id": "210ZZ",
+    "name": "政治経済専修"
+   },
+   {
+    "id": "220ZZ",
+    "name": "地域経営専修"
+   }
+  ],
+  "majorsShareCourses": true
  },
  {
   "facultyId": "seisaku-sozo",
@@ -91,7 +214,18 @@ export const departments = [
   "departmentId": "ningen-kenko",
   "department": "人間健康学科",
   "scope": "department",
-  "courseCount": 594
+  "courseCount": 594,
+  "majors": [
+   {
+    "id": "ZZ010",
+    "name": "スポーツと健康コース"
+   },
+   {
+    "id": "ZZ020",
+    "name": "福祉と健康コース"
+   }
+  ],
+  "majorsShareCourses": false
  },
  {
   "facultyId": "sogo-joho",
@@ -131,7 +265,18 @@ export const departments = [
   "departmentId": "butsuri",
   "department": "物理・応用物理学科",
   "scope": "department",
-  "courseCount": 111
+  "courseCount": 111,
+  "majors": [
+   {
+    "id": "ZZ010",
+    "name": "基礎・計算物理コース"
+   },
+   {
+    "id": "ZZ030",
+    "name": "応用物理コース"
+   }
+  ],
+  "majorsShareCourses": true
  },
  {
   "facultyId": "system-riko",
@@ -147,7 +292,22 @@ export const departments = [
   "departmentId": "denki-denshi",
   "department": "電気電子情報工学科",
   "scope": "department",
-  "courseCount": 186
+  "courseCount": 186,
+  "majors": [
+   {
+    "id": "ZZ010",
+    "name": "電気電子工学コース"
+   },
+   {
+    "id": "ZZ020",
+    "name": "情報通信工学コース"
+   },
+   {
+    "id": "ZZ030",
+    "name": "応用情報工学コース"
+   }
+  ],
+  "majorsShareCourses": true
  },
  {
   "facultyId": "system-riko",
@@ -171,7 +331,18 @@ export const departments = [
   "departmentId": "toshi-system",
   "department": "都市システム工学科",
   "scope": "department",
-  "courseCount": 139
+  "courseCount": 139,
+  "majors": [
+   {
+    "id": "ZZ040",
+    "name": "都市インフラ設計コース"
+   },
+   {
+    "id": "ZZ050",
+    "name": "社会システム計画コース"
+   }
+  ],
+  "majorsShareCourses": false
  },
  {
   "facultyId": "kankyo-toshi",
@@ -187,7 +358,22 @@ export const departments = [
   "departmentId": "kagaku-busshitsu",
   "department": "化学・物質工学科",
   "scope": "department",
-  "courseCount": 278
+  "courseCount": 278,
+  "majors": [
+   {
+    "id": "ZZ010",
+    "name": "マテリアル科学コース"
+   },
+   {
+    "id": "ZZ020",
+    "name": "応用化学コース"
+   },
+   {
+    "id": "ZZ030",
+    "name": "バイオ分子化学コース"
+   }
+  ],
+  "majorsShareCourses": false
  },
  {
   "facultyId": "kagaku-seimei",
@@ -195,7 +381,18 @@ export const departments = [
   "departmentId": "seimei-seibutsu",
   "department": "生命・生物工学科",
   "scope": "department",
-  "courseCount": 127
+  "courseCount": 127,
+  "majors": [
+   {
+    "id": "ZZ011",
+    "name": "ライフサイエンスコース"
+   },
+   {
+    "id": "ZZ021",
+    "name": "バイオテクノロジーコース"
+   }
+  ],
+  "majorsShareCourses": true
  },
  {
   "facultyId": "kokusai-bu",

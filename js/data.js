@@ -1073,17 +1073,33 @@ export function getCoursesForUniversity(universityId, scope = {}) {
   if (!universityId) return courses;
 
   const inUniversity = courses.filter(c => c.universityId === universityId);
-  const { facultyId, departmentId } = scope;
+  const { facultyId, departmentId, majorId } = scope;
   if (!facultyId && !departmentId) return inUniversity;
 
   return inUniversity.filter(c => {
-    // 全学部共通の区分は学科に関係なく履修対象
-    if (UNIVERSITY_WIDE_DEPARTMENT_IDS.has(c.departmentId)) return true;
+    // 全学部共通の区分。ただし「全学共通」と名が付いていても、
+    // 実際には一部の学部でしか開講されていない科目がある。
+    // 関西大学はシラバスの「学部・研究科」欄にどの学部で開講するかを並べており、
+    // それを openFacultyIds に取り込んでいるので、ここで履修できる学部だけに絞る。
+    // 情報が無い（空）科目は判断材料が無いため除外しない。
+    if (UNIVERSITY_WIDE_DEPARTMENT_IDS.has(c.departmentId)) {
+      const open = c.openFacultyIds || [];
+      if (!facultyId || !open.length) return true;
+      return open.includes(facultyId);
+    }
 
     // 学科IDを持たない授業は絞り込みの判断材料がないため除外しない
     if (!c.departmentId && !c.facultyId) return true;
 
-    if (departmentId && c.departmentId) return c.departmentId === departmentId;
+    if (departmentId && c.departmentId) {
+      if (c.departmentId !== departmentId) return false;
+      // 専修・専攻・コースを選んでいれば、その科目表に載っている科目だけにする。
+      // 大学が専修ごとに科目表を分けて公開しているのが根拠。
+      // 科目側に情報が無い場合は判断材料が無いので除外しない。
+      const majors = c.openMajorIds || [];
+      if (!majorId || !majors.length) return true;
+      return majors.includes(majorId);
+    }
     if (facultyId && c.facultyId) return c.facultyId === facultyId;
     return true;
   });

@@ -7,6 +7,7 @@ import {
   addCourseToTimetable, removeCourseFromTimetable, removeEntry
 } from './curriculum/timetable.js';
 import { toSemesterCode, formatPeriods } from './curriculum/schedule.js';
+import { getDataDepartmentId } from './curriculum/universities.js';
 import { showConflictDialog, showToast } from './timetable-actions.js';
 import { logout } from './auth.js';
 import {
@@ -22,6 +23,10 @@ import {
 } from './pages.js';
 import { renderRequiredPage, initRequiredPage } from './pages-required.js';
 import { renderTimetablePage, initTimetablePage } from './pages-timetable.js';
+import {
+  renderMiraiPage, initMiraiPage,
+  renderMiraiCertPage, initMiraiCertPage
+} from './pages-mirai.js';
 
 const app = document.getElementById('app');
 
@@ -141,6 +146,17 @@ router
     initTimetablePage();
     window.scrollTo(0, 0);
   })
+  // ミライ履修（学びの診断・資格）
+  .on('/mirai', () => {
+    app.innerHTML = renderMiraiPage();
+    initMiraiPage();
+    window.scrollTo(0, 0);
+  })
+  .on('/mirai/cert', () => {
+    app.innerHTML = renderMiraiCertPage();
+    initMiraiCertPage();
+    window.scrollTo(0, 0);
+  })
   // 旧「お気に入り」。役割は「時間割に追加」に置き換わったため時間割へ寄せる
   .on('/favorites', () => {
     router.navigate('/timetable');
@@ -165,6 +181,9 @@ window.appCourseLoadState = { status: 'idle', universityId: '', departmentId: ''
 window.appLoadAffiliationCourses = async () => {
   const a = getAffiliation();
   const state = window.appCourseLoadState;
+  // 京都産業大学のように複数の学科が1つの学部ぶんの授業データを共有する場合があるため、
+  // 読み込みはデータ側の学科IDで行う。
+  const dataDepartmentId = getDataDepartmentId(a.universityId, a.facultyId, a.departmentId);
 
   // どの分岐でも、所属が変わったことを画面に反映するため必ず再描画する
   if (!a.universityId || !a.departmentId) {
@@ -178,7 +197,7 @@ window.appLoadAffiliationCourses = async () => {
     router.resolve();
     return;
   }
-  if (isDepartmentLoaded(a.universityId, a.departmentId)) {
+  if (isDepartmentLoaded(a.universityId, dataDepartmentId)) {
     Object.assign(state, { status: 'ready', universityId: a.universityId, departmentId: a.departmentId, error: null });
     router.resolve();
     return;
@@ -187,7 +206,7 @@ window.appLoadAffiliationCourses = async () => {
   Object.assign(state, { status: 'loading', universityId: a.universityId, departmentId: a.departmentId, error: null });
   router.resolve();
 
-  const { ok, error } = await loadDepartmentCourses(a.universityId, a.departmentId);
+  const { ok, error } = await loadDepartmentCourses(a.universityId, dataDepartmentId);
   Object.assign(state, { status: ok ? 'ready' : 'error', error: ok ? null : error });
 
   // 件数が増えなかった場合も、表示を最新の学科に切り替えるため必ず再描画する

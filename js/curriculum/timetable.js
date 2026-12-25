@@ -10,7 +10,7 @@
 
 import { courses as allCourses } from '../data.js';
 import { getRequiredCourses, findDataset } from './index.js';
-import { getUniversity, getFaculty, getDepartment, getDays, getClassPeriods } from './universities.js';
+import { getUniversity, getFaculty, getDepartment, getDays, getClassPeriods, getAcademicYear } from './universities.js';
 import {
   toSemesterCode, isInSemester, SEMESTER_CODES, SEMESTER_LABELS,
   toBlocks, countPeriods, formatSchedule, DAY_FROM_JP
@@ -31,7 +31,7 @@ export { SEMESTER_CODES, SEMESTER_LABELS, formatSchedule };
 // ----- 所属設定 -----
 
 const defaultAffiliation = {
-  universityId: '', facultyId: '', departmentId: '', admissionYear: '', grade: ''
+  universityId: '', facultyId: '', departmentId: '', majorId: '', admissionYear: '', grade: ''
 };
 
 export function getAffiliation() {
@@ -59,7 +59,9 @@ export function describeAffiliation(a = getAffiliation()) {
     department: department?.name || '',
     admissionYear: a.admissionYear ? Number(a.admissionYear) : null,
     grade: a.grade ? Number(a.grade) : null,
-    academicYear: a.admissionYear && a.grade ? Number(a.admissionYear) + Number(a.grade) - 1 : null
+    // 開講年度は取り込み済みシラバスの年度。入学年度と学年から逆算しない。
+    // （2022年度入学でも、いま見るのは最新のシラバスであるため）
+    academicYear: getAcademicYear(a.universityId)
   };
 }
 
@@ -152,6 +154,7 @@ function requiredCourseToEntry(course, plan, university) {
 
   return {
     key: 'req:' + course.course_code,
+    planKey: course.course_code,
     kind: 'required',
     sourceType: store.SOURCE_TYPES.REQUIRED_AUTO,
     universityId: university ? university.id : null,
@@ -192,19 +195,35 @@ function requiredCourseToEntry(course, plan, university) {
   };
 }
 
-function userCourseToEntry(c, university, saved = {}) {
-  const schedule = c.day && c.period
-    ? [{ dayOfWeek: DAY_FROM_JP[c.day] || c.day, day: c.day, periods: [c.period] }]
-    : [];
+function userCourseToEntry(c, university, saved = {}, plan = {}) {
+  // 曜日・時限を自分で設定できるよう、必修と同じ受講計画の仕組みに乗せる。
+  // 科目番号がある大学はそれを鍵にし、無ければ授業IDから作る。
+  const planKey = c.courseCode || 'user:' + c.id;
+  const planned = plan[planKey] || {};
+
+  // 優先順位: ①公式に取れている曜限 ②自分で設定した曜限
+  let schedule = c.schedule && c.schedule.length
+    ? c.schedule
+    : (c.day && c.period
+      ? [{ dayOfWeek: DAY_FROM_JP[c.day] || c.day, day: c.day, periods: [c.period] }]
+      : []);
+  let scheduleSource = schedule.length ? 'official' : null;
+
+  if (!schedule.length && (planned.schedule || []).length) {
+    schedule = planned.schedule;
+    scheduleSource = 'user';
+  }
+
   return {
     key: 'user:' + c.id,
+    planKey,
     kind: 'user',
     sourceType: store.SOURCE_TYPES.USER_ADDED,
     addedAt: saved.addedAt || null,
     universityId: c.universityId,
     requiredType: null,
     name: c.title,
-    courseCode: '',
+    courseCode: c.courseCode || '',
     credits: c.credits,
     grade: null,
     semesterCode: toSemesterCode(c.semester),
@@ -215,8 +234,9 @@ function userCourseToEntry(c, university, saved = {}) {
     placedPeriods: countPeriods(schedule),
     weeklyPeriods: schedule.length ? countPeriods(schedule) : null,
     periodPatternLabel: '',
-    scheduleStatus: schedule.length ? 'confirmed' : 'not_published',
-    scheduleSource: schedule.length ? 'app' : null,
+    scheduleStatus: scheduleSource === 'official' ? 'confirmed'
+      : scheduleSource === 'user' ? 'user' : 'not_published',
+    scheduleSource,
     scheduleSourceUrl: c.syllabusUrl || null,
 
     classes: [],
@@ -311,7 +331,7 @@ export function buildTimetable({ semesterCode, affiliation = getAffiliation() } 
     .map(saved => {
       const course = allCourses.find(c => c.id === saved.courseId);
       if (!course || course.universityId !== affiliation.universityId) return null;
-      return userCourseToEntry(course, university, saved);
+      return userCourseToEntry(course, university, saved, plan);
     })
     .filter(Boolean)
     .filter(e => isInSemester(e.semesterCode, semesterCode));
@@ -319,11 +339,12 @@ export function buildTimetable({ semesterCode, affiliation = getAffiliation() } 
   const entries = [...requiredEntries, ...userEntries];
   const scheduled = entries.filter(e => e.schedule.length);
 
-  // まだ確定していない必修科目。
+  // まだ升目に置けていない授業。必修だけでなく、自分で追加した授業も入れる。
+  // （曜日・時限が公開されていない大学では、追加した授業が升目にも
+  //   この一覧にも出ず、見失われてしまうため）
   // 公式情報から取れていない場合に加え、週コマ数に対して配置が足りない場合も含める
   // （週2回開講の科目で1コマだけ置いた状態など）。
   const unresolved = entries.filter(e => {
-    if (e.kind !== 'required') return false;
     if (e.scheduleSource === 'official') return false;
     if (!e.schedule.length) return true;
     return Boolean(e.weeklyPeriods) && e.placedPeriods < e.weeklyPeriods;

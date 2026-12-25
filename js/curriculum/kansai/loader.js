@@ -110,6 +110,11 @@ export function toAppCourse(entry) {
     courseId: entry.courseId,
     facultyId: entry.facultyId,
     departmentId: entry.departmentId,
+    // この科目を履修できる学部。シラバスの「学部・研究科」欄が出どころ。
+    // 全学共通の区分でも、一部の学部でしか開講されない科目があるため必要。
+    openFacultyIds: entry.openFacultyIds || [],
+    // その学科の中で、どの専修・専攻・コースの科目表に載っているか
+    openMajorIds: entry.openMajorIds || [],
     majorId: entry.majorId,
     academicYear: entry.academicYear,
     admissionYear: entry.admissionYear,

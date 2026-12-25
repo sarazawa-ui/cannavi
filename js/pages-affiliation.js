@@ -5,13 +5,13 @@
 // 既存の保存処理には影響しない。
 
 import {
-  universities, getFaculties, getDepartments, getDepartment, getAdmissionYears
+  universities, getFaculties, getDepartments, getDepartment, getAdmissionYears,
+  getUniversity, getAcademicYear, getAdmissionYearOptions, gradeForAdmissionYear,
+  getMajors, majorsShareCourses
 } from './curriculum/universities.js';
 import {
   getAffiliation, saveAffiliation, isAffiliationComplete, describeAffiliation, getAffiliationDataset
 } from './curriculum/timetable.js';
-
-const SELECTABLE_YEARS = [2022, 2023, 2024, 2025, 2026];
 
 function esc(str) {
   return String(str ?? '')
@@ -38,6 +38,19 @@ function renderForm(draft) {
     ? getAdmissionYears(draft.universityId, draft.facultyId, draft.departmentId) : [];
   const grades = draft.departmentId
     ? gradesFor(draft.universityId, draft.facultyId, draft.departmentId) : [1, 2, 3, 4];
+
+  // 入学年度の選択肢は、取り込み済みシラバスの開講年度から作る（年度を直書きしない）
+  const selectableYears = getAdmissionYearOptions(draft.universityId);
+  const academicYear = getAcademicYear(draft.universityId);
+  // 入学年度から計算した在籍学年。休学・留年があるとずれるので、あくまで目安。
+  // 4年制の学科で計算上5年次以上になる場合など、選択肢に無い値は初期値にしない。
+  const maxGrade = grades[grades.length - 1] || 4;
+  const autoGrade = gradeForAdmissionYear(draft.universityId, draft.admissionYear);
+  const autoGradeInRange = autoGrade && autoGrade <= maxGrade;
+  const departmentNote = draft.facultyId ? (getUniversity(draft.universityId)?.departmentNote || '') : '';
+  // 専修・専攻・コース（学科の1つ下）。ある学科だけ欄を出す。
+  const majors = draft.departmentId ? getMajors(draft.universityId, draft.facultyId, draft.departmentId) : [];
+  const majorsSame = majors.length && majorsShareCourses(draft.universityId, draft.facultyId, draft.departmentId);
 
   return `
     <div class="aff-form">
@@ -70,14 +83,30 @@ function renderForm(draft) {
           ${option('', departments.length ? '選択してください' : '先に学部を選択', draft.departmentId)}
           ${departments.map(d => option(d.id, d.name, draft.departmentId)).join('')}
         </select>
+        ${departmentNote ? `<div class="aff-note">${esc(departmentNote)}</div>` : ''}
       </div>
+
+      ${majors.length ? `
+        <div class="aff-field">
+          <label class="aff-label" for="affMajor">専修・専攻・コース</label>
+          <select class="aff-select" id="affMajor">
+            ${option('', '指定しない', draft.majorId)}
+            ${majors.map(mj => option(mj.id, mj.name, draft.majorId)).join('')}
+          </select>
+          <div class="aff-note">
+            ${majorsSame
+              ? 'この学科は、どれを選んでも同じ授業が表示されます（大学が同じ科目表を公開しているため）。'
+              : '選ぶと、その専修の科目表に載っている授業だけに絞り込みます。迷う場合は「指定しない」のままで構いません。'}
+          </div>
+        </div>
+      ` : ''}
 
       <div class="aff-field-row">
         <div class="aff-field">
           <label class="aff-label" for="affYear">入学年度</label>
           <select class="aff-select" id="affYear" ${draft.departmentId ? '' : 'disabled'}>
             ${option('', '選択', draft.admissionYear)}
-            ${SELECTABLE_YEARS.map(y =>
+            ${selectableYears.map(y =>
               option(y, yearsWithData.includes(y) ? `${y}年度（必修データあり）` : `${y}年度`, draft.admissionYear)
             ).join('')}
           </select>
@@ -90,6 +119,21 @@ function renderForm(draft) {
           </select>
         </div>
       </div>
+
+      ${academicYear ? `
+        <div class="aff-note">
+          表示する授業は${esc(academicYear)}年度のシラバスです。入学年度は必修・卒業要件の判定に使います。
+          ${autoGrade
+            ? `${esc(draft.admissionYear)}年度入学なら${esc(academicYear)}年度は<strong>${esc(autoGrade)}年次</strong>です。`
+            : ''}
+          ${autoGrade && !autoGradeInRange
+            ? `<br>この学科は${esc(maxGrade)}年次までのため、学年は自動で入れていません。実際の学年を選んでください。`
+            : ''}
+          ${autoGradeInRange && draft.grade && Number(draft.grade) !== autoGrade
+            ? `<br>いま${esc(draft.grade)}年次を選んでいます（計算上は${esc(autoGrade)}年次）。休学・留年・編入がある場合はそのままで構いません。`
+            : ''}
+        </div>
+      ` : ''}
 
       <button class="aff-submit" id="affSubmit">確定して時間割に反映</button>
       <div class="aff-hint" id="affHint"></div>
@@ -106,7 +150,7 @@ function renderSummary(affiliation) {
       <div class="aff-summary-sub">${esc(info.faculty)} ${esc(info.department)}</div>
       <div class="aff-summary-meta">
         ${esc(info.admissionYear)}年度入学 ／ ${esc(info.grade)}年次
-        ${info.academicYear ? ` ／ ${esc(info.academicYear)}年度` : ''}
+        ${info.academicYear ? ` ／ ${esc(info.academicYear)}年度の授業` : ''}
       </div>
       ${dataset
         ? `<div class="aff-badge-ok">必修科目を時間割に反映済み</div>`
@@ -172,19 +216,34 @@ export function initAffiliationCard(onSaved) {
 
     // 上位を変えたら下位はリセットする（大学ごとに学部構成が違うため）
     uni?.addEventListener('change', () => {
-      draft = { ...draft, universityId: uni.value, facultyId: '', departmentId: '', admissionYear: '', grade: '' };
+      draft = { ...draft, universityId: uni.value, facultyId: '', departmentId: '', majorId: '', admissionYear: '', grade: '' };
       rerenderForm();
     });
     fac?.addEventListener('change', () => {
-      draft = { ...draft, facultyId: fac.value, departmentId: '', admissionYear: '', grade: '' };
+      draft = { ...draft, facultyId: fac.value, departmentId: '', majorId: '', admissionYear: '', grade: '' };
       rerenderForm();
     });
     dep?.addEventListener('change', () => {
-      draft = { ...draft, departmentId: dep.value, admissionYear: '', grade: '' };
+      draft = { ...draft, departmentId: dep.value, majorId: '', admissionYear: '', grade: '' };
       rerenderForm();
     });
-    year?.addEventListener('change', () => { draft.admissionYear = year.value; });
-    grade?.addEventListener('change', () => { draft.grade = grade.value; });
+    document.getElementById('affMajor')?.addEventListener('change', e => {
+      draft.majorId = e.target.value;
+      rerenderForm();
+    });
+    year?.addEventListener('change', () => {
+      draft.admissionYear = year.value;
+      // 在籍学年は入学年度から決まる（開講年度 − 入学年度 + 1）ので初期値として入れる。
+      // 休学・留年・編入があるときのために、学年の欄は残して選び直せるようにしている。
+      const auto = gradeForAdmissionYear(draft.universityId, draft.admissionYear);
+      const max = gradesFor(draft.universityId, draft.facultyId, draft.departmentId).length;
+      draft.grade = auto && auto <= max ? String(auto) : '';
+      rerenderForm();
+    });
+    grade?.addEventListener('change', () => {
+      draft.grade = grade.value;
+      rerenderForm();
+    });
 
     document.getElementById('affSubmit')?.addEventListener('click', () => {
       if (!draft.universityId) { hint.textContent = '大学を選択してください'; return; }

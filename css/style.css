@@ -70,6 +70,14 @@ body {
   font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.3px;
+  /* 授業詳細ではここに科目名が入る。京都産業大学の
+     「中国語基礎Ⅰ <1,2,3,…,23>」のように区切りのない長い名前があり、
+     指定が無いと横に伸びてプロフィールボタンを画面外へ押し出す。
+     縮めるのを許し、入りきらない分は「…」にする。 */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .header-back {
@@ -384,6 +392,10 @@ body {
   font-weight: 700;
   letter-spacing: -0.5px;
   margin-bottom: 4px;
+  /* 「中国語基礎Ⅰ <1,2,3,…,23>」のように区切りのない長い科目名があり、
+     既定の折り返しでは1行に収まらず、はみ出した分が切り落とされる。
+     どこでも折り返せるようにして、全部読めるようにする。 */
+  overflow-wrap: anywhere;
 }
 
 .detail-hero-subtitle {
@@ -2930,3 +2942,557 @@ body {
 .grading-raw-toggle + [hidden] { display: none; }
 
 .official-grading[hidden] { display: none; }
+
+/* ===== ミライ履修（資格から学びの目標を決める） ===== */
+/* 既存のセレクタ・:root は変更していない。ここから下だけが追加分。 */
+
+.header-lead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.header-entry {
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 5px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.header-entry:active { background: var(--accent-light); }
+
+.mirai-lead { margin-bottom: 18px; }
+
+.mirai-eyebrow {
+  font-size: 10px;
+  letter-spacing: 1.6px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.mirai-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  margin: 6px 0 8px;
+}
+
+.mirai-desc {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.mirai-settings {
+  display: grid;
+  gap: 12px;
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--card-shadow);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.mirai-field { display: block; }
+
+.mirai-field-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.mirai-field select {
+  width: 100%;
+  font-size: 15px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 11px 12px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.mirai-cert {
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--card-shadow);
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+
+.mirai-cert-head {
+  list-style: none;
+  cursor: pointer;
+  padding: 16px;
+  display: grid;
+  gap: 6px;
+}
+
+.mirai-cert-head::-webkit-details-marker { display: none; }
+
+.mirai-cert-tag {
+  justify-self: start;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-light);
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+
+.mirai-cert-name {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.mirai-cert-open {
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.mirai-cert[open] .mirai-cert-open { visibility: hidden; }
+
+.mirai-cert-body {
+  padding: 0 16px 16px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+
+.mirai-cert-why,
+.mirai-cert-topics,
+.mirai-cert-advice,
+.mirai-cert-practice {
+  font-size: 13px;
+  line-height: 1.8;
+  margin: 0 0 12px;
+}
+
+.mirai-cert-why { color: var(--text-secondary); }
+
+.mirai-h3 {
+  font-size: 14px;
+  font-weight: 700;
+  margin: 18px 0 8px;
+}
+
+.mirai-steps {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.mirai-steps li { margin-bottom: 6px; }
+
+.mirai-week {
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.mirai-week strong { font-size: 13px; }
+.mirai-week p { margin: 6px 0 0; color: var(--text-secondary); }
+
+.mirai-related { margin: 12px 0; }
+
+.mirai-related-loading,
+.mirai-related-empty {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+}
+
+.mirai-related-label {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.mirai-related-course {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mirai-related-course:active { background: var(--accent-light); }
+
+.mirai-related-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.mirai-related-groups {
+  font-size: 11px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.mirai-related-quote {
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+.mirai-related-source {
+  display: block;
+  color: var(--text-tertiary);
+}
+
+.mirai-related-count {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.mirai-check {
+  background: #fff8e8;
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  font-size: 12px;
+  line-height: 1.7;
+  margin-top: 16px;
+}
+
+.mirai-check strong { font-size: 13px; }
+.mirai-check p { margin: 6px 0 10px; color: #6b5c3a; }
+
+.mirai-official {
+  display: inline-block;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.mirai-note {
+  font-size: 11px;
+  line-height: 1.8;
+  color: var(--text-secondary);
+  background: var(--white);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  margin-top: 16px;
+}
+
+.mirai-note-warn {
+  background: #fff8e8;
+  color: #6b5c3a;
+  margin-top: 0;
+  margin-bottom: 16px;
+}
+
+/* 資格の見出しに出す「この学科で関連する授業 N件」と、中核／補助の区別 */
+.mirai-cert-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.mirai-cert-count-none {
+  color: var(--text-tertiary);
+  font-weight: 500;
+}
+
+.mirai-cert-faded .mirai-cert-name { color: var(--text-secondary); }
+
+.mirai-related-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0;
+}
+
+.mirai-group-core,
+.mirai-group-sub {
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.mirai-group-core {
+  color: var(--white);
+  background: var(--accent);
+}
+
+.mirai-group-sub {
+  color: var(--text-secondary);
+  background: var(--border);
+}
+
+/* 将来像のおすすめ理由で、補助語による一致を中核と区別する */
+.career-reason-sub {
+  display: block;
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+}
+
+/* ===== ミライ履修：学びの診断 ===== */
+
+.mirai-step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.mirai-step-count {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--text-secondary);
+}
+
+.mirai-redo {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-light);
+  border: none;
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.mirai-progress {
+  height: 5px;
+  border-radius: 8px;
+  background: var(--border);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.mirai-progress div {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 8px;
+  transition: width .25s;
+}
+
+.mirai-step-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.mirai-step-desc {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  margin: 0 0 14px;
+}
+
+.mirai-choices { display: grid; gap: 10px; }
+
+.mirai-choice {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mirai-choice.selected {
+  border-color: var(--accent);
+  background: var(--accent-light);
+}
+
+.mirai-choice-title { font-size: 15px; font-weight: 700; }
+.mirai-choice-sub { font-size: 12px; color: var(--text-secondary); }
+
+.mirai-axis-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mirai-axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mirai-axis.selected {
+  border-color: var(--accent);
+  background: var(--accent-light);
+  color: var(--accent);
+}
+
+.mirai-axis-mark { color: var(--text-tertiary); font-weight: 700; }
+.mirai-axis.selected .mirai-axis-mark { color: var(--accent); }
+
+.mirai-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.mirai-btn {
+  flex: 1;
+  background: var(--accent);
+  color: var(--white);
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 14px 18px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mirai-btn-ghost {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mirai-answer-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.mirai-chip-goal,
+.mirai-chip-i,
+.mirai-chip-l,
+.mirai-chip-f {
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.mirai-chip-goal { color: var(--white); background: var(--text); }
+.mirai-chip-i { color: var(--accent); background: var(--accent-light); }
+.mirai-chip-l { color: var(--text-secondary); background: var(--border); }
+.mirai-chip-f { color: #6b5c3a; background: #fff3dc; }
+
+.mirai-reason {
+  background: #fffdf5;
+  border-left: 3px solid var(--yellow);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  font-size: 13px;
+  line-height: 1.8;
+  margin-bottom: 10px;
+}
+
+.mirai-reason-axes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0;
+}
+
+.mirai-axis-tag {
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+.mirai-axis-interest { color: var(--white); background: var(--accent); }
+.mirai-axis-goal { color: var(--white); background: #6b5bd2; }
+.mirai-axis-learning { color: var(--text-secondary); background: var(--border); }
+
+.mirai-reason-format {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 6px;
+}
+
+/* 所属設定の補足説明（開講年度・学年の自動計算・学科の注記） */
+.aff-note {
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  background: var(--bg);
+  border-radius: var(--radius-xs);
+  padding: 10px;
+  margin-top: 8px;
+}
+
+.aff-note strong { color: var(--accent); }
+
+/* 取れていない情報は「取れていない」と分かる見た目にする */
+.meta-unpublished { color: var(--text-tertiary); }
+
+/* 公式シラバスの要約表示 */
+.official-plan {
+  margin: 6px 0 10px;
+  padding-left: 22px;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.official-plan li { margin-bottom: 2px; }
+
+.official-raw {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+/* ホームの一覧の件数表示 */
+.home-count {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+}
+
+/* 出席：サンプルの数値であることの一行注記 */
+.attendance-sample-note {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-bottom: 12px;
+}

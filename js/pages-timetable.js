@@ -9,7 +9,7 @@ import { renderLayout, renderHeader, renderTimetableTabs } from './components.js
 import { formatPeriod } from './curriculum/universities.js';
 import {
   buildTimetable, getAffiliation, isAffiliationComplete, describeAffiliation,
-  addSlot, removeSlot, clearCoursePlan, selectClass,
+  addSlot, removeSlot, clearCoursePlan, selectClass, removeEntry,
   SEMESTER_TABS, SEMESTER_CODES, formatSchedule
 } from './curriculum/timetable.js';
 import { formatPeriods } from './curriculum/schedule.js';
@@ -123,7 +123,7 @@ function renderClassPicker(e) {
 }
 
 function renderSlotPicker(tt, e) {
-  const open = state.openPicker === e.courseCode;
+  const open = state.openPicker === e.planKey;
   const placed = e.schedule;
 
   return `
@@ -133,7 +133,7 @@ function renderSlotPicker(tt, e) {
           ${placed.map(s => `
             <span class="tt-slot-chip">
               ${esc(s.day)}${esc(formatPeriods(s.periods))}
-              <button data-role="remove-slot" data-code="${esc(e.courseCode)}" data-day="${esc(s.day)}" aria-label="削除">×</button>
+              <button data-role="remove-slot" data-code="${esc(e.planKey)}" data-day="${esc(s.day)}" aria-label="削除">×</button>
             </span>
           `).join('')}
         </div>
@@ -154,13 +154,13 @@ function renderSlotPicker(tt, e) {
             </div>
           </div>
           <div class="tt-picker-actions">
-            <button class="tt-mini-btn" data-role="add-slot" data-code="${esc(e.courseCode)}">このコマを追加</button>
+            <button class="tt-mini-btn" data-role="add-slot" data-code="${esc(e.planKey)}">このコマを追加</button>
             <button class="tt-mini-btn tt-mini-btn-ghost" data-role="close-picker">閉じる</button>
           </div>
           <div class="tt-picker-hint">連続する時限は、時限を複数選んでから追加してください。</div>
         </div>
       ` : `
-        <button class="tt-mini-btn tt-mini-btn-ghost" data-role="open-picker" data-code="${esc(e.courseCode)}">
+        <button class="tt-mini-btn tt-mini-btn-ghost" data-role="open-picker" data-code="${esc(e.planKey)}">
           ${placed.length ? 'コマを追加' : '曜日・時限を設定'}
         </button>
       `}
@@ -173,6 +173,7 @@ function renderUnresolved(tt) {
 
   const multi = tt.unresolved.filter(e => e.scheduleStatus === 'multiple_classes').length;
   const partial = tt.unresolved.filter(e => e.schedule.length).length;
+  const userCount = tt.unresolved.filter(e => e.kind === 'user').length;
 
   return `
     <div class="section">
@@ -185,21 +186,24 @@ function renderUnresolved(tt) {
         ${esc(tt.university ? tt.university.name : '大学')}は、これらの科目の開講曜日・時限を一般公開していません
         （大学の案内でも「授業時間割は出願書類に同封」とされています）。
         推測で配置することはしないため、公式の時間割表や MUSES で確認して設定してください。
+        ${userCount ? `うち${esc(userCount)}件は自分で追加した授業です。曜日・時限を設定すると升目に入ります。` : ''}
         ${multi ? `うち${esc(multi)}件は複数クラスがあり、所属だけでは一意に決まりません。` : ''}
         ${partial ? `うち${esc(partial)}件は週の一部のコマだけ設定済みです。` : ''}
       </div>
 
       ${tt.unresolved.map(e => `
-        <div class="tt-unplaced-card" data-code="${esc(e.courseCode)}">
+        <div class="tt-unplaced-card" data-code="${esc(e.planKey)}">
           <div class="tt-unplaced-top">
-            <span class="tt-badge-required">必修</span>
-            <span class="tt-unplaced-code">${esc(e.courseCode)}</span>
+            ${e.kind === 'required'
+              ? '<span class="tt-badge-required">必修</span>'
+              : '<span class="tt-badge-user">選択（自分で追加）</span>'}
+            ${e.courseCode ? `<span class="tt-unplaced-code">${esc(e.courseCode)}</span>` : ''}
             ${e.scheduleStatus === 'multiple_classes' ? '<span class="tt-badge-multi">複数クラス</span>' : ''}
           </div>
           <div class="tt-unplaced-name">${esc(e.name)}</div>
           <div class="tt-unplaced-meta">
-            <span>${esc(e.semesterLabel)}</span>
-            <span>${esc(e.credits)}単位</span>
+            ${e.semesterLabel ? `<span>${esc(e.semesterLabel)}</span>` : ''}
+            ${e.credits != null ? `<span>${esc(e.credits)}単位</span>` : ''}
             ${e.weeklyPeriods ? `<span>週${esc(e.weeklyPeriods)}コマ</span>` : ''}
             ${e.campus ? `<span>${esc(e.campus)}</span>` : ''}
           </div>
@@ -213,7 +217,8 @@ function renderUnresolved(tt) {
 
           <div class="tt-unplaced-actions">
             <button class="tt-mini-btn tt-mini-btn-ghost" data-role="detail" data-key="${esc(e.key)}">授業の詳細</button>
-            ${e.schedule.length ? `<button class="tt-mini-btn tt-mini-btn-ghost" data-role="clear" data-code="${esc(e.courseCode)}">設定をリセット</button>` : ''}
+            ${e.schedule.length ? `<button class="tt-mini-btn tt-mini-btn-ghost" data-role="clear" data-code="${esc(e.planKey)}">設定をリセット</button>` : ''}
+            ${e.kind === 'user' ? `<button class="tt-mini-btn tt-mini-btn-ghost" data-role="drop-course" data-key="${esc(e.key)}">時間割から外す</button>` : ''}
           </div>
         </div>
       `).join('')}
@@ -338,7 +343,7 @@ function renderBody() {
       <div class="tt-head-main">${esc(info.university)} ${esc(info.faculty)} ${esc(info.department)}</div>
       <div class="tt-head-sub">
         ${esc(info.admissionYear)}年度入学 ／ ${esc(info.grade)}年次
-        ${info.academicYear ? ` ／ ${esc(info.academicYear)}年度` : ''}
+        ${info.academicYear ? ` ／ ${esc(info.academicYear)}年度の授業` : ''}
       </div>
       <div class="tt-semester" id="ttSemester">
         ${SEMESTER_TABS.map(s => `<button class="tt-semester-btn ${state.semesterCode === s.code ? 'active' : ''}" data-value="${s.code}">${s.label}</button>`).join('')}
@@ -466,6 +471,13 @@ function bindBody(tt) {
     btn.addEventListener('click', () => {
       const entry = tt.entries.find(e => e.key === btn.dataset.key);
       if (entry) openSheet(entry, tt);
+    });
+  });
+  // 自分で追加した授業は、升目に置けていなくてもここから外せるようにする
+  document.querySelectorAll('[data-role="drop-course"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const entry = tt.entries.find(e => e.key === btn.dataset.key);
+      if (entry) { removeEntry(entry); renderBody(); }
     });
   });
 }

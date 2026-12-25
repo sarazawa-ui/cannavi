@@ -4,6 +4,18 @@ import { courses, professors, isFavorite, toggleFavorite, getProfile } from './d
 import { router } from './router.js';
 import { isCourseInTimetable } from './curriculum/timetable.js';
 
+/**
+ * HTMLに差し込む文字をエスケープする。
+ * 公式の科目名には山かっこが入ることがあり（京都産業大学の
+ * 「専攻中国語（構造）Ⅲ <C1,C2,C3>」など406件）、そのまま innerHTML に
+ * 入れるとブラウザがタグとして解釈し、クラスの部分が画面から消えてしまう。
+ */
+export function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 /** 履修区分の短いラベル（カード用） */
 export const REQUIRED_TYPE_SHORT = {
   required: '必修',
@@ -68,14 +80,22 @@ export function renderTimetableTabs(active) {
 }
 
 // ===== ヘッダー =====
-export function renderHeader(title, showBack = false) {
+/**
+ * @param {string}  title
+ * @param {boolean} [showBack]
+ * @param {string}  [slot] タイトルの横に置く追加要素のHTML。
+ *   機能への入口を1つだけ足したいときに使う（例: ホームの「ミライ履修」）。
+ *   渡さなければ今までどおり何も増えない。
+ */
+export function renderHeader(title, showBack = false, slot = '') {
   const profile = getProfile();
   const avatarBtn = `<button class="header-profile-btn" onclick="window.appNavigate('/profile')">${profile.avatar || '😊'}</button>`;
+  const titleEl = `<span class="header-title">${title}</span>`;
   return `
     <header class="header">
       ${showBack
         ? `<button class="header-back" onclick="window.history.back()">${icons.back} 戻る</button>`
-        : `<span class="header-title">${title}</span>`
+        : (slot ? `<span class="header-lead">${titleEl}${slot}</span>` : titleEl)
       }
       ${showBack ? `<span class="header-title" style="font-size:17px">${title}</span>` : ''}
       ${avatarBtn}
@@ -90,18 +110,21 @@ export function renderCourseCard(course, animateIndex = 0) {
   return `
     <div class="course-card animate-in" style="animation-delay:${animateIndex * 0.05}s" onclick="window.appNavigate('/course/${course.id}')">
       <div class="course-card-top">
-        <span class="course-card-category">${course.category}</span>
+        <span class="course-card-category">${esc(course.category)}</span>
         ${course.faculty === '全学部' ? '<span class="badge-general">共通教養</span>' : '<span class="badge-specialty">専門科目</span>'}
         <button class="course-card-add ${added ? 'added' : ''}"
                 onclick="event.stopPropagation(); window.appToggleTimetable(${course.id})"
                 title="${added ? '時間割から外す' : '時間割に追加'}">${added ? '✓ 追加済み' : '＋ 時間割'}</button>
       </div>
-      <h3>${course.title}</h3>
-      <p class="course-card-subtitle">${course.subtitle}</p>
+      <h3>${esc(course.title)}</h3>
+      <p class="course-card-subtitle">${esc(course.subtitle)}</p>
       <div class="course-card-meta">
         ${course.requiredType ? `<span class="req-type-tag req-type-${course.requiredType}">${REQUIRED_TYPE_SHORT[course.requiredType] || ''}</span>` : ''}
         ${course.satisfaction != null ? `<span>${renderRatingSmall(course.satisfaction)}</span>` : ''}
         ${course.difficulty != null ? `<span>${renderDifficultySmall(course.difficulty)}</span>` : ''}
+        <span>${(course.targetGrades || []).length
+          ? esc(course.targetGrades.join('・')) + '年次'
+          : '<span class="meta-unpublished">配当年次 未公開</span>'}</span>
         <span>${course.day && course.period ? `${course.day}${course.period}限` : '曜日・時限 未確定'}</span>
         <span>${course.credits != null ? `${course.credits}単位` : '単位 未確認'}</span>
         ${course.semester ? `<span>${course.semester}</span>` : ''}

@@ -3,24 +3,54 @@
 import { courses, professors, careers, isFavorite, toggleFavorite, getFavorites, enrollments, attendanceRecords, getAttendanceStats, isEnrolled, getProfile, saveProfile, isProfileSetup } from './data.js';
 import { renderLayout, renderHeader, renderCourseCard, renderSearchBar, renderRating, renderDifficulty, renderReviewCard, renderEvalBars, icons, REQUIRED_TYPE_SHORT, renderTimetableTabs } from './components.js';
 import { renderAffiliationCard, initAffiliationCard } from './pages-affiliation.js';
-import { getAffiliation, isCourseInTimetable, describeAffiliation, getPlan } from './curriculum/timetable.js';
-import { getUniversity } from './curriculum/universities.js';
+import { getAffiliation, isCourseInTimetable, describeAffiliation, getPlan, buildTimetable } from './curriculum/timetable.js';
+import { sampleAttendance } from './curriculum/attendance-sample.js';
+import { getUniversity, getDataDepartmentId } from './curriculum/universities.js';
 import { DAY_FROM_JP, toSemesterCode } from './curriculum/schedule.js';
 import { summarizeGrading } from './curriculum/grading-summary.js';
+import { leadSentences, classPlanOutline } from './curriculum/text-summary.js';
 import { getCoursesForUniversity } from './data.js';
 import { getOccupation, recommendCourses } from './curriculum/occupation-match.js';
 
 /**
- * いまの所属（大学・学部・学科）に該当する授業だけを返す。
+ * 配当年次から、その学年の学生が履修できる授業かどうかを判定する。
+ *
+ * 配当年次は公式シラバスの表記をそのまま年次の一覧にしたもの。
+ *   「２年次」    → [2]        … 2年次配当
+ *   「２〜４年次」 → [2, 3, 4]  … 2年次から履修できる
+ * 配当年次が公開されていない授業（targetGrades が空）は判断材料が無いため
+ * 絞り込まずに表示する。推測で年次を補わない。
+ */
+function matchesGrade(course, grade) {
+  if (!grade) return true;
+  const grades = course.targetGrades || [];
+  if (!grades.length) return true;
+  return grades.includes(Number(grade));
+}
+
+/**
+ * いまの所属（大学・学部・学科・学年）に該当する授業だけを返す。
  * 学科を切り替えたとき、前の学科の授業が残らないようにするための共通入口。
  * 共通教育科目・資格課程科目のような全学部共通の区分は常に含まれる。
+ *
+ * 学年を設定していれば、配当年次が合わない授業（1年生に2年次配当の科目など）は除く。
+ *
+ * @param {object}  [opts]
+ * @param {boolean} [opts.ignoreGrade] 配当年次では絞らない。
+ *   探す画面のように、年次を自分で選び直せる画面で使う。
  */
-function getScopedCourses() {
+export function getScopedCourses(opts = {}) {
   const a = getAffiliation();
-  return getCoursesForUniversity(a.universityId, {
+  const list = getCoursesForUniversity(a.universityId, {
     facultyId: a.facultyId,
-    departmentId: a.departmentId
+    // 京都産業大学のように複数の学科が1つの学部ぶんの授業データを共有する場合があるため、
+    // 画面で選んだ学科IDをデータ側のIDに読み替える。
+    departmentId: getDataDepartmentId(a.universityId, a.facultyId, a.departmentId),
+    // 専修・専攻・コースを選んでいれば、その科目表に載っている授業だけにする
+    majorId: a.majorId || null
   });
+  if (opts.ignoreGrade || !a.grade) return list;
+  return list.filter(c => matchesGrade(c, a.grade));
 }
 
 /**
@@ -56,6 +86,20 @@ function renderCourseLoadState() {
       <button class="tt-cta" onclick="window.appNavigate('/')">ホームで設定する</button>
     </div>`;
   }
+  // 学科のデータはあるが、設定中の学年の配当科目が無い場合。
+  // 「データ未登録」と取り違えないよう、別の説明を出す。
+  if (a.grade && getScopedCourses({ ignoreGrade: true }).length) {
+    return `<div class="empty-state">
+      <div class="empty-state-icon">🎓</div>
+      <div class="empty-state-title">${esc(a.grade)}年次に配当されている講義がありません</div>
+      <div class="empty-state-text">
+        この学科の講義は登録されていますが、${esc(a.grade)}年次で履修できるものはありませんでした。
+        ホーム画面で学年を変えると、その年次の講義を表示します。
+      </div>
+      <button class="tt-cta" onclick="window.appNavigate('/filter')">年次を指定してさがす</button>
+    </div>`;
+  }
+
   return `<div class="empty-state">
     <div class="empty-state-icon">📭</div>
     <div class="empty-state-title">この学科の講義データはまだ登録されていません</div>
@@ -72,21 +116,48 @@ function esc(str) {
 }
 
 // ===== ホームページ =====
+/**
+ * カテゴリのチップに出す表示名。
+ * 一覧はすでに所属の学科で絞り込まれているため、学科名をそのまま出すと
+ * 所属カードと同じ言葉が並んで、何を切り替えるチップなのか分かりにくい。
+ * 絞り込みに使う値（category）は変えず、表示名だけ役割が分かる言い方にする。
+ */
+function categoryChipLabel(category, info) {
+  if (!category || category === 'すべて') return category;
+  if (info.department && category === info.department) {
+    // 京都産業大学のように学部＝学科の大学では「学部」と呼ぶ
+    return info.faculty === info.department ? '学部の専門科目' : '学科の専門科目';
+  }
+  if (info.faculty && category === info.faculty) return '学部の専門科目';
+  return category;
+}
+
+/**
+ * ホームのタイトル横に出す「ミライ履修」への入口。
+ * 3大学とも使えるので、大学を設定していれば出す。
+ * 未設定のときは判定する授業が無いため出さない。
+ */
+function renderMiraiEntry() {
+  if (!getAffiliation().universityId) return '';
+  return `<button class="header-entry" onclick="window.appNavigate('/mirai')">ミライ履修 →</button>`;
+}
+
 export function renderHomePage() {
   // 選択中の大学の授業だけを扱う（未設定なら全件）
   const scoped = getScopedCourses();
+  const affiliationInfo = describeAffiliation();
   const categories = ['すべて', ...new Set(scoped.map(c => c.category))];
   const popular = [...scoped].sort((a, b) => (b.satisfaction ?? -1) - (a.satisfaction ?? -1)).slice(0, 12);
 
   return `
-    ${renderHeader('キャンナビ')}
+    ${renderHeader('キャンナビ', false, renderMiraiEntry())}
     <div class="page-content">
       ${renderAffiliationCard()}
 
       ${renderSearchBar()}
 
       <div class="category-chips" id="categoryChips">
-        ${categories.map((c, i) => `<button class="chip ${i === 0 ? 'active' : ''}" data-category="${c}">${c}</button>`).join('')}
+        ${categories.map((c, i) => `<button class="chip ${i === 0 ? 'active' : ''}" data-category="${esc(c)}">${esc(categoryChipLabel(c, affiliationInfo))}</button>`).join('')}
       </div>
 
       <div class="section">
@@ -110,7 +181,13 @@ export function initHomePage() {
   const chips = document.querySelectorAll('#categoryChips .chip');
   let activeCategory = 'すべて';
 
-  function filterCourses() {
+  // 一度に描く件数。共通教育科目のように1,500件を超える区分があり、
+  // 全件を一度に描くとDOMが2万要素を超えてスクロールまで重くなる。
+  // 探す画面と同じ40件ずつにする。
+  let homeLimit = HOME_PAGE_SIZE;
+
+  function filterCourses(keepLimit = false) {
+    if (!keepLimit) homeLimit = HOME_PAGE_SIZE;
     const query = (searchInput?.value || '').toLowerCase();
     let filtered = getScopedCourses();
     if (activeCategory !== 'すべて') {
@@ -126,14 +203,32 @@ export function initHomePage() {
         (c.instructorNames || []).some(n => n.toLowerCase().includes(query))
       );
     }
-    courseList.innerHTML = filtered.length
-      ? filtered.map((c, i) => renderCourseCard(c, i)).join('')
-      : (getScopedCourses().length === 0
+
+    if (!filtered.length) {
+      courseList.innerHTML = getScopedCourses().length === 0
         ? renderCourseLoadState()
-        : '<div class="empty-state"><div class="empty-state-icon">🔍</div><div class="empty-state-title">見つかりませんでした</div><div class="empty-state-text">別のキーワードで検索してみてください</div></div>');
+        : '<div class="empty-state"><div class="empty-state-icon">🔍</div><div class="empty-state-title">見つかりませんでした</div><div class="empty-state-text">別のキーワードで検索してみてください</div></div>';
+      return;
+    }
+
+    const shown = filtered.slice(0, homeLimit);
+    const rest = filtered.length - shown.length;
+    courseList.innerHTML =
+      (filtered.length > HOME_PAGE_SIZE
+        ? `<div class="home-count">${filtered.length}件中 ${shown.length}件を表示</div>`
+        : '')
+      + shown.map((c, i) => renderCourseCard(c, i)).join('')
+      + (rest > 0
+        ? `<button class="filter-more-btn" id="homeMoreBtn">さらに${Math.min(HOME_PAGE_SIZE, rest)}件を表示</button>`
+        : '');
+
+    document.getElementById('homeMoreBtn')?.addEventListener('click', () => {
+      homeLimit += HOME_PAGE_SIZE;
+      filterCourses(true);
+    });
   }
 
-  searchInput?.addEventListener('input', filterCourses);
+  searchInput?.addEventListener('input', () => filterCourses());
 
   chips.forEach(chip => {
     chip.addEventListener('click', () => {
@@ -224,7 +319,7 @@ export function renderCoursePage(params) {
   const defaultInstructor = instructorNames[0] || '';
 
   return `
-    ${renderHeader(course.title, true)}
+    ${renderHeader(esc(course.title), true)}
     <div class="page-content" style="padding-top:0">
       <div class="detail-hero">
         <h1>${course.title}</h1>
@@ -292,19 +387,16 @@ export function renderCoursePage(params) {
         </div>
       </div>
 
-      <!-- 1分紹介動画 -->
-      <div class="video-section animate-in">
-        <div class="video-player">
-          ${course.videoUrl
-            ? `<video controls playsinline preload="metadata"><source src="${course.videoUrl}" type="video/mp4"></video>`
-            : `<div style="display:flex;flex-direction:column;align-items:center;gap:8px;color:#999">
-                <span style="font-size:48px">▶️</span>
-                <span style="font-size:14px">授業紹介動画 (1分)</span>
-              </div>`
-          }
+      <!-- 1分紹介動画。大学は科目ごとの紹介動画を公開していないため、
+           動画があるときだけ出す。再生ボタンに見えて何も起きない枠は出さない。 -->
+      ${course.videoUrl ? `
+        <div class="video-section animate-in">
+          <div class="video-player">
+            <video controls playsinline preload="metadata"><source src="${esc(course.videoUrl)}" type="video/mp4"></video>
+          </div>
+          <div class="video-label">🎬 1分でわかる授業紹介</div>
         </div>
-        <div class="video-label">🎬 1分でわかる授業紹介</div>
-      </div>
+      ` : ''}
 
       <!-- 身につくスキル -->
       <div class="info-card animate-in" style="animation-delay:0.05s">
@@ -421,6 +513,38 @@ async function loadOfficialDetail(course) {
     ? `<div class="official-section"><div class="official-label">${label}</div><div class="official-body">${esc(value).replace(/\n/g, '<br>')}</div></div>`
     : '';
 
+  let rawSeq = 0;
+  /**
+   * 長い本文は先頭だけを出し、残りは「原文を見る」で開く。
+   * 要約といっても原文から切り出すだけで、文章は書き換えない。
+   */
+  const foldedBlock = (label, value, limit = 2) => {
+    if (!value) return '';
+    const { text, omitted } = leadSentences(value, limit);
+    if (!omitted) return block(label, value);
+    const id = 'officialRaw' + (++rawSeq);
+    return `<div class="official-section">
+      <div class="official-label">${label}</div>
+      <div class="official-body">${esc(text).replace(/\n/g, '<br>')}</div>
+      <button type="button" class="grading-raw-toggle" data-target="${id}">原文を見る</button>
+      <div class="official-body official-raw" id="${id}" hidden>${esc(value).replace(/\n/g, '<br>')}</div>
+    </div>`;
+  };
+
+  /** 授業計画は「第N回」の見出しだけを並べる。本文は原文側で読む */
+  const planBlock = value => {
+    if (!value) return '';
+    const outline = classPlanOutline(value);
+    if (!outline) return foldedBlock('授業計画', value, 3);
+    const id = 'officialRaw' + (++rawSeq);
+    return `<div class="official-section">
+      <div class="official-label">授業計画（全${outline.count}回）</div>
+      <ol class="official-plan">${outline.items.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+      <button type="button" class="grading-raw-toggle" data-target="${id}">原文を見る</button>
+      <div class="official-body official-raw" id="${id}" hidden>${esc(value).replace(/\n/g, '<br>')}</div>
+    </div>`;
+  };
+
   // 成績評価。取り込み時に保存した簡略表示を出し、原文は「原文を見る」で開く。
   // 簡略が無い科目（原文が取れていない等）だけ、シラバスへの案内を出す。
   const gradingBlock = detail => {
@@ -471,10 +595,10 @@ async function loadOfficialDetail(course) {
 
     <div class="info-card">
       <div class="info-card-title">📘 公式シラバス</div>
-      ${block('科目目的', d.courseObjective)}
-      ${block('授業内容', d.courseDescription)}
-      ${block('授業計画', d.classPlan)}
-      ${block('受講上の注意', d.notes)}
+      ${foldedBlock('科目目的', d.courseObjective)}
+      ${foldedBlock('授業内容', d.courseDescription)}
+      ${planBlock(d.classPlan)}
+      ${foldedBlock('受講上の注意', d.notes)}
       ${block('教科書', d.textbook)}
       ${course.courseCode ? block('科目番号', course.courseCode) : ''}
       ${course.campus ? block('開講キャンパス', course.campus) : ''}
@@ -600,9 +724,14 @@ function renderCareerResults(careerId) {
   return `
     <div class="career-results animate-in">
       <div class="career-results-title">${career.icon} ${career.label}になるために</div>
-      <div class="career-results-desc">シラバスの「到達目標」に、この職業のキーワードが含まれる授業です</div>
+      <div class="career-results-desc">
+        シラバスの「到達目標」に、この職業の中核となるキーワードが含まれる授業です。
+        （補助）の語は確からしさを上げるためだけに使い、それだけでは候補にしません。
+      </div>
       <div class="career-skill-map">
-        ${occupation.keywordGroups.map(g => `<span class="skill-badge accent">${esc(g.label)}</span>`).join('')}
+        ${occupation.keywordGroups.map(g => g.core === false
+          ? `<span class="skill-badge">${esc(g.label)}（補助）</span>`
+          : `<span class="skill-badge accent">${esc(g.label)}</span>`).join('')}
       </div>
       <div id="careerRecoHost">
         <div class="career-empty">到達目標を読み込んでいます…</div>
@@ -664,7 +793,15 @@ async function loadCareerRecommendations(careerId) {
 
   const withGoals = unique.map(c => ({ ...c, learning_goals_raw: unwrapSoftBreaks(goalsByCourseId.get(c.courseId)) }));
   const judged = withGoals.filter(c => c.learning_goals_raw).length;
-  const results = recommendCourses(withGoals, [careerId], { limit: 20 });
+
+  // 同じ科目名がクラス違いで何枚も並ぶと読みにくいので、科目名でも1件にまとめる。
+  // まとめるのは表示だけで、判定そのものは1科目ずつ行っている。
+  // 先に多めに取り、まとめてから20件に切る。
+  const seenNames = new Set();
+  const matched = recommendCourses(withGoals, [careerId], { limit: withGoals.length });
+  const results = matched
+    .filter(r => !seenNames.has(r.course.title) && seenNames.add(r.course.title))
+    .slice(0, 20);
 
   if (results.length === 0) {
     target.innerHTML = `
@@ -679,14 +816,25 @@ async function loadCareerRecommendations(careerId) {
   target.innerHTML = results.map((r, i) => `
     <div class="career-recommend-reason">
       💡 <strong>${esc(r.course.title)}</strong>をおすすめする理由：
-      ${r.reasons.map(x => esc(x.group)).join('・')}に関する記述が到達目標にあります
-      ${Array.from(new Set(r.reasons.map(x => x.snippet).filter(Boolean))).slice(0, 2).map(snippet => ({ snippet })).map(x => `
+      ${(r.reasons.filter(x => x.core).length ? r.reasons.filter(x => x.core) : r.reasons)
+        .map(x => esc(x.group)).join('・')}に関する記述が到達目標にあります
+      ${r.reasons.some(x => x.core === false)
+        ? `<span class="career-reason-sub">（補助：${r.reasons.filter(x => x.core === false).map(x => esc(x.group)).join('・')}）</span>`
+        : ''}
+      ${Array.from(new Set((r.reasons.filter(x => x.core).length ? r.reasons.filter(x => x.core) : r.reasons)
+        .map(x => x.snippet).filter(Boolean))).slice(0, 2).map(snippet => ({ snippet })).map(x => `
         <div class="career-reason-quote">「${esc(x.snippet)}」<span class="career-reason-source">― シラバス「到達目標」より</span></div>
       `).join('')}
     </div>
     ${renderCourseCard(r.course, i)}
   `).join('')
-    + `<div class="career-judged-note">到達目標を確認できた ${judged} 件から判定しました。</div>`;
+    + `<div class="career-judged-note">
+        到達目標を確認できた ${judged} 件のうち ${matched.length} 件が該当。
+        同じ科目名はまとめて ${results.length} 件を表示しています。
+        ${Number(getAffiliation().grade)
+          ? `対象は${esc(getAffiliation().grade)}年次で履修できる授業です。`
+          : ''}
+      </div>`;
 }
 
 export function initCareerPage() {
@@ -730,7 +878,9 @@ export function renderFilterPage() {
     ? university.classPeriods.map(p => p.period)
     : [1, 2, 3, 4, 5];
 
-  const scoped = getScopedCourses();
+  // この画面は配当年次を自分で選び直せるようにするため、学年では絞らずに受け取る。
+  // 初期状態では設定中の学年のチップを選んだ状態にする。
+  const scoped = getScopedCourses({ ignoreGrade: true });
 
   // 曜日・時限がどれだけ判明しているかを数えて、画面に明示する
   const plan = getPlan();
@@ -739,6 +889,12 @@ export function renderFilterPage() {
     withSchedule: scoped.filter(c => getCourseSchedule(c, plan).length).length
   };
   const scopeUniversityName = university ? university.name : '';
+
+  // 配当年次の選択肢。薬学部のように6年制の学科もあるため、データの最大年次に合わせる。
+  const maxGrade = Math.max(4, ...scoped.flatMap(c => c.targetGrades || []));
+  const gradeOptions = Array.from({ length: maxGrade }, (_, i) => i + 1);
+  const currentGrade = Number(getAffiliation().grade) || null;
+  const unknownGradeCount = scoped.filter(c => !(c.targetGrades || []).length).length;
 
   const categories = [...new Set(scoped.map(c => c.category))];
   const allSkills = [...new Set(scoped.flatMap(c => c.skills))].sort();
@@ -759,6 +915,27 @@ export function renderFilterPage() {
           ${universities.map(u => `<button class="filter-chip" data-value="${u}">${u}</button>`).join('')}
         </div>
       </div>`}
+
+      <div class="filter-group">
+        <div class="filter-label">配当年次</div>
+        <div class="filter-options" id="filterGrades">
+          ${gradeOptions.map(g => `
+            <button class="filter-chip ${g === currentGrade ? 'active' : ''}" data-value="${g}">${g}年次</button>
+          `).join('')}
+          ${unknownGradeCount
+            ? '<button class="filter-chip" data-value="published">配当年次が公開されている授業だけ</button>'
+            : ''}
+        </div>
+        <div class="filter-note">
+          ${currentGrade
+            ? `設定中の${currentGrade}年次で履修できる授業に絞っています。他の年次も見たいときはチップを追加・解除してください。`
+            : 'ホーム画面で学年を設定すると、履修できる年次の授業だけを最初から表示します。'}
+          ${unknownGradeCount
+            ? `<br>${esc(scopeUniversityName || 'この大学')}は ${unknownGradeCount} 件の配当年次を公開していないため、これらはどの学年でも表示されます。
+               推測で年次を補うことはしません。右のチップで非表示にできます。`
+            : ''}
+        </div>
+      </div>
 
       <div class="filter-group">
         <div class="filter-label">曜日</div>
@@ -808,7 +985,7 @@ export function renderFilterPage() {
       <div class="filter-group">
         <div class="filter-label">カテゴリ</div>
         <div class="filter-options" id="filterCategories">
-          ${categories.map(c => `<button class="filter-chip" data-value="${c}">${c}</button>`).join('')}
+          ${categories.map(c => `<button class="filter-chip" data-value="${esc(c)}">${esc(categoryChipLabel(c, describeAffiliation()))}</button>`).join('')}
         </div>
       </div>
 
@@ -899,11 +1076,12 @@ function getCourseSchedule(course, plan) {
 }
 
 /**
- * その授業が、いまの所属設定（大学・学部・学科・入学年度・学年）の学生に
+ * その授業が、いまの所属設定（大学・学部・学科・入学年度）の学生に
  * 該当するかどうか。必修の絞り込みに使う。
  *
  * 判定材料は授業データ側の universityId / facultyId / departmentId /
- * admissionYears / targetGrades。データに無い項目では絞り込まない。
+ * admissionYears。データに無い項目では絞り込まない。
+ * 配当年次は matchesGrade（探す画面の「配当年次」チップ）が担当する。
  */
 function matchesAffiliation(course, affiliation) {
   if (!affiliation.universityId) return true;           // 所属未設定なら絞らない
@@ -921,19 +1099,23 @@ function matchesAffiliation(course, affiliation) {
     if (years.length && !years.includes(admissionYear)) return false;
   }
 
-  // 学年：配当年次（科目番号由来）に含まれるか
-  const grade = Number(affiliation.grade);
-  if (grade && (course.targetGrades || []).length && !course.targetGrades.includes(grade)) return false;
-
+  // 学年（配当年次）はこの関数では見ない。
+  // 探す画面の「配当年次」チップで絞るようにしたため、ここで重ねて絞ると
+  // 年次チップを外しても必修だけ絞られたままになってしまう。
   return true;
 }
 
 const FILTER_PAGE_SIZE = 40;
+/** ホームの一覧も同じ件数ずつ出す */
+const HOME_PAGE_SIZE = 40;
 let filterLimit = FILTER_PAGE_SIZE;
 
 function applyFilters(keepLimit = false) {
   if (!keepLimit) filterLimit = FILTER_PAGE_SIZE;
   const universities = getActiveValues('filterUniversities');
+  // 「published」は年次ではなく「配当年次が公開されている授業だけ」のチップ
+  const gradeValues = getActiveValues('filterGrades');
+  const grades = gradeValues.filter(v => v !== 'published').map(Number);
   const days = getActiveValues('filterDays');
   const periods = getActiveValues('filterPeriods').map(Number);
   const categories = getActiveValues('filterCategories');
@@ -945,7 +1127,20 @@ function applyFilters(keepLimit = false) {
   const sortBy = getActiveValues('filterSort')[0] || 'satisfaction';
   const query = (document.getElementById('filterSearchInput')?.value || '').toLowerCase();
 
-  let filtered = [...getScopedCourses()];
+  // 学年での絞り込みは下の「配当年次」チップで行うため、ここでは学年を見ない。
+  let filtered = [...getScopedCourses({ ignoreGrade: true })];
+
+  // 配当年次。選んだ年次のどれかで履修できる授業を残す。
+  // 配当年次が公開されていない授業は判断材料が無いため除外しない。
+  // 「公開されている授業だけ」を選んだときは、未公開のものを隠す。
+  const onlyPublishedGrade = gradeValues.includes('published');
+  const gradeNumbers = grades.filter(g => Number.isFinite(g));
+  if (onlyPublishedGrade) {
+    filtered = filtered.filter(c => (c.targetGrades || []).length);
+  }
+  if (gradeNumbers.length) {
+    filtered = filtered.filter(c => gradeNumbers.some(g => matchesGrade(c, g)));
+  }
 
   if (query) {
     filtered = filtered.filter(c =>
@@ -1012,8 +1207,9 @@ function applyFilters(keepLimit = false) {
       const info = describeAffiliation();
       noteEl.hidden = false;
       noteEl.innerHTML = info.university
-        ? `${info.university} ${info.faculty} ${info.department} ／ ${info.admissionYear}年度入学 ／ ${info.grade}年次 に該当する必修科目だけを表示しています。`
-        : 'ホーム画面で大学・学部・学科・入学年度・学年を設定すると、あなたに該当する必修科目だけに絞り込めます。';
+        ? `${esc(info.university)} ${esc(info.faculty)} ${esc(info.department)} ／ ${esc(info.admissionYear)}年度入学 に該当する必修科目だけを表示しています。`
+          + (grades.length ? `（配当年次は ${grades.map(g => g + '年次').join('・')}）` : '（配当年次では絞っていません）')
+        : 'ホーム画面で大学・学部・学科・入学年度を設定すると、あなたに該当する必修科目だけに絞り込めます。';
     } else {
       noteEl.hidden = true;
     }
@@ -1029,7 +1225,7 @@ function applyFilters(keepLimit = false) {
       (filtered.length > shown.length
         ? `<button class="filter-more-btn" id="filterMoreBtn">さらに${Math.min(FILTER_PAGE_SIZE, filtered.length - shown.length)}件を表示</button>`
         : '')
-    : (getScopedCourses().length === 0
+    : (getScopedCourses({ ignoreGrade: true }).length === 0
       ? renderCourseLoadState()
       : '<div class="empty-state"><div class="empty-state-icon">📭</div><div class="empty-state-title">条件に合う授業がありません</div><div class="empty-state-text">条件を変更してお試しください</div></div>');
 
@@ -1042,8 +1238,10 @@ function applyFilters(keepLimit = false) {
 // ===== お気に入りページ =====
 export function renderFavoritesPage() {
   const favIds = getFavorites();
-  // ログイン中の大学の授業だけを対象にする
-  const scoped = getScopedCourses();
+  // ログイン中の大学の授業だけを対象にする。
+  // 自分で登録したお気に入りなので、配当年次では絞らない
+  // （来年度に履修する予定の授業を入れていても消えないようにする）。
+  const scoped = getScopedCourses({ ignoreGrade: true });
   const favCourses = favIds.map(id => scoped.find(c => c.id === id)).filter(Boolean);
   const days = ['月', '火', '水', '木', '金'];
 
@@ -1096,18 +1294,52 @@ export function renderFavoritesPage() {
 }
 
 // ===== 出席管理ページ =====
-export function renderAttendancePage() {
-  const enrolledCourses = enrollments
-    .filter(e => e.enrolled)
-    .map(e => ({ course: courses.find(c => c.id === e.courseId), stats: getAttendanceStats(e.courseId) }))
-    .filter(e => e.course && e.stats);
+/** いまの月から前期・後期を決める（4〜9月＝前期） */
+function currentSemesterCode() {
+  const month = new Date().getMonth() + 1;
+  return month >= 4 && month <= 9 ? 'first' : 'second';
+}
 
-  // 全体の出席率を計算
-  const totalPresent = enrolledCourses.reduce((sum, e) => sum + e.stats.present, 0);
-  const totalLate = enrolledCourses.reduce((sum, e) => sum + e.stats.late, 0);
-  const totalAbsent = enrolledCourses.reduce((sum, e) => sum + e.stats.absent, 0);
-  const totalAttended = enrolledCourses.reduce((sum, e) => sum + e.stats.attended, 0);
-  const totalRemaining = enrolledCourses.reduce((sum, e) => sum + e.stats.remaining, 0);
+/** 時間割のエントリに対応する授業データを探す。見つからなければ null */
+function allCoursesById(entry) {
+  if (entry.courseCode) {
+    const hit = courses.find(c => c.courseCode === entry.courseCode);
+    if (hit) return hit;
+  }
+  return courses.find(c => c.title === entry.name) || null;
+}
+
+export function renderAttendancePage() {
+  // 出欠は時間割に入れた授業について出す。
+  // 実際の出欠は大学の学務システムにあり取得できないため、ここに出すのは
+  // 画面を確かめるためのサンプルの数字。画面にもその旨を明記する。
+  const semesterCode = currentSemesterCode();
+  const timetable = buildTimetable({ semesterCode });
+
+  const enrolledCourses = timetable.entries.map(e => {
+    const course = allCoursesById(e);
+    return {
+      course: course || { id: null, title: e.name, subtitle: e.courseCode || '' },
+      entry: e,
+      stats: sampleAttendance(e.planKey || e.key, {
+        totalClasses: 15,
+        semesterCode
+      })
+    };
+  });
+
+  // 全体の出席率を計算。
+  // 時間割が空のときは合計が全部0になってしまうので、そのときもサンプルの数字を入れる。
+  const summarySource = enrolledCourses.length
+    ? enrolledCourses.map(e => e.stats)
+    : ['sample-1', 'sample-2', 'sample-3', 'sample-4', 'sample-5']
+      .map(k => sampleAttendance(k, { totalClasses: 15, semesterCode }));
+
+  const totalPresent = summarySource.reduce((sum, s) => sum + s.present, 0);
+  const totalLate = summarySource.reduce((sum, s) => sum + s.late, 0);
+  const totalAbsent = summarySource.reduce((sum, s) => sum + s.absent, 0);
+  const totalAttended = summarySource.reduce((sum, s) => sum + s.attended, 0);
+  const totalRemaining = summarySource.reduce((sum, s) => sum + s.remaining, 0);
   const overallRate = totalAttended > 0 ? Math.round(((totalPresent + totalLate) / totalAttended) * 100) : 0;
 
   const rateClass = overallRate >= 80 ? 'good' : overallRate >= 60 ? 'warning' : 'danger';
@@ -1123,6 +1355,17 @@ export function renderAttendancePage() {
     ${renderHeader('出席管理')}
     <div class="page-content">
       ${renderTimetableTabs('attendance')}
+
+      <div class="attendance-sample-note">※ 出欠の回数はサンプルの数値です。</div>
+
+      ${enrolledCourses.length === 0 ? `
+        <div class="empty-state">
+          <div class="empty-state-icon">🗓️</div>
+          <div class="empty-state-title">時間割に授業がありません</div>
+          <div class="empty-state-text">時間割に授業を追加すると、ここに出欠の見本が出ます。</div>
+          <button class="tt-cta" onclick="window.appNavigate('/timetable')">時間割を開く</button>
+        </div>
+      ` : ''}
 
       ${warningCourses.length > 0 ? `
         <div class="attendance-warning ${warningCourses.some(e => e.stats.absent >= 3) ? 'attendance-danger' : ''}">
@@ -1183,10 +1426,13 @@ export function renderAttendancePage() {
 function renderAttendanceCourseCard(course, stats, index) {
   const rateClass = stats.rate >= 80 ? 'good' : stats.rate >= 60 ? 'warning' : 'danger';
   return `
-    <div class="attendance-course-card animate-in" style="animation-delay:${index * 0.05}s" onclick="window.appNavigate('/attendance/${course.id}')">
+    <div class="attendance-course-card animate-in" style="animation-delay:${index * 0.05}s"
+         ${course.id ? `onclick="window.appNavigate('/attendance/${course.id}')"` : ''}>
       <div class="attendance-course-header">
-        <span class="attendance-course-title">${course.title}</span>
-        <span class="attendance-course-schedule">${course.day}${course.period}限</span>
+        <span class="attendance-course-title">${esc(course.title)}</span>
+        <span class="attendance-course-schedule">${course.day && course.period
+          ? esc(course.day) + esc(course.period) + '限'
+          : '曜日・時限 未確定'}</span>
       </div>
       <div class="attendance-rate-bar">
         <div class="attendance-rate-track">
@@ -1220,7 +1466,7 @@ export function renderAttendanceDetailPage(params) {
   const statusLabels = { present: '出席', late: '遅刻', absent: '欠席' };
 
   return `
-    ${renderHeader(course.title, true)}
+    ${renderHeader(esc(course.title), true)}
     <div class="page-content">
       ${stats.absent >= 2 ? `
         <div class="attendance-warning ${stats.absent >= 3 ? 'attendance-danger' : ''}">

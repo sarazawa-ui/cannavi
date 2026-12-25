@@ -172,11 +172,22 @@ function splitInstructors(text) {
     .filter(s => s && !/^※/.test(s) && !/履修要項|履修条件/.test(s));
 }
 
-/** 「１年次」→1 / 「1・2年次」→[1,2] */
+/**
+ * 「１年次」→ [1] / 「1・2年次」→ [1,2]
+ * 「２〜４年次」は「２年次から４年次まで履修できる」意味なので間の年次も含める。
+ * （2026年度の公開データは単一年次のみだが、表記が変わっても取りこぼさないようにする）
+ */
 function parseGrades(text) {
   if (!text) return [];
   const half = text.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
-  return [...new Set((half.match(/\d/g) || []).map(Number))].filter(n => n >= 1 && n <= 6).sort();
+  const out = new Set();
+  for (const m of half.matchAll(/([1-9])\s*[〜～~]\s*([1-9])/g)) {
+    const from = Number(m[1]);
+    const to = Number(m[2]);
+    for (let g = Math.min(from, to); g <= Math.max(from, to); g++) out.add(g);
+  }
+  for (const m of half.matchAll(/\d/g)) out.add(Number(m[0]));
+  return [...out].filter(n => n >= 1 && n <= 6).sort();
 }
 
 function parseCredits(text) {
@@ -299,7 +310,12 @@ async function main() {
         semester: semesterLabel,
         semesterCode: semesterLabel ? toSemesterCode(semesterLabel) : 'unknown',
 
-        instructors: splitInstructors(d['教員名'] || r.teacherText),
+        // 担当教員は検索結果の行にあるものを優先する。
+        // シラバスの「教員名」は、その科目を担当する全教員をまとめて載せているため
+        // （例: 入門セミナーは26クラスあり、シラバス側には25人が並ぶ）、
+        // そのまま使うとどのクラスも同じ教員一覧になり、クラスを見分けられなくなる。
+        // 検索結果は1行＝1クラスで、その行の担当教員が入っている（6,946行すべてにあり）。
+        instructors: splitInstructors(r.teacherText || d['教員名']),
 
         schedule,
         scheduleStatus: schedule.length ? 'confirmed' : 'not_published',

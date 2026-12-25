@@ -3,6 +3,32 @@
 // 他大学へ展開するときは、この配列に同じ形のオブジェクトを1つ足すだけでよい。
 // 授業時間（classPeriods）は全国共通の値をハードコードせず、
 // 必ずその大学の公式ページで確認した値と出典URLを持たせること。
+//
+// 年度について:
+//   開講年度は各大学の manifest.js（ハーベスタが書き出す）を唯一の出どころにする。
+//   ここにも画面にも年度を直書きしない。翌年度のシラバスを取り込めば
+//   manifest.js の academicYear が変わり、入学年度の選択肢も在籍学年の計算も
+//   自動で繰り上がる。
+
+import { academicYear as mukogawaAcademicYear } from './mukogawa/manifest.js';
+import {
+  academicYear as kansaiAcademicYear,
+  departments as kansaiManifestDepartments
+} from './kansai/manifest.js';
+import { academicYear as kyotoSangyoAcademicYear } from './kyotoSangyo/manifest.js';
+
+// 専修・専攻・コース（学科の1つ下）。ハーベスタが大学の階層データから書き出した
+// manifest.js を唯一の出どころにする。ここに名前を直書きしない。
+const MAJORS = new Map();
+for (const d of kansaiManifestDepartments) {
+  if (d.majors && d.majors.length) {
+    MAJORS.set('kansai|' + d.departmentId, {
+      list: d.majors,
+      // 科目表の中身がどの専修でも同じ場合は true（選んでも絞り込めない）
+      shareCourses: Boolean(d.majorsShareCourses)
+    });
+  }
+}
 
 /**
  * University
@@ -18,6 +44,7 @@ export const universities = [
   {
     id: 'mukogawa',
     name: '武庫川女子大学',
+    academicYear: mukogawaAcademicYear,   // 取り込み済みシラバスの開講年度（manifest.js 由来）
     // 学部・学科の構成の出典（2026年度シラバス 学科選択ページ）
     sourceUrl: 'https://www.mukogawa-u.ac.jp/~kyoumuka/syllabus/2026/syl_2026.htm',
 
@@ -124,6 +151,7 @@ export const universities = [
   {
     id: 'kansai',
     name: '関西大学',
+    academicYear: kansaiAcademicYear,
     // 学部・学科の構成の出典（シラバス検索「カリキュラム検索」が公開している階層データ）
     //   https://syllabus3.jm.kansai-u.ac.jp/syllabus/search/curri/CurriSearchJS.js
     // 2026年度・学部のみを掲載（大学院前期／後期は対象外）。
@@ -237,6 +265,7 @@ export const universities = [
   {
     id: 'kyotoSangyo',
     name: '京都産業大学',
+    academicYear: kyotoSangyoAcademicYear,
     sourceUrl: 'https://syllabus.kyoto-su.ac.jp/syllabus_search/',
 
     days: ['月', '火', '水', '木', '金'],
@@ -250,22 +279,64 @@ export const universities = [
       { period: 5, startTime: '16:45', endTime: '18:15', sourceUrl: 'https://www.kyoto-su.ac.jp/support/lesson/jugyo/' }
     ],
 
-    // 京都産業大学のシラバスは「開講学部等」の単位で公開されており、学科別の区分が無い。
-    // 学科名を推測で作らず、開講学部等をそのまま学部・学科として扱う。
+    // 学科名は大学の公式サイト（学部一覧および各学部ページ）で確認した2026年度の構成。
+    //   https://www.kyoto-su.ac.jp/faculty/
+    // ただし京都産業大学のシラバスは「開講学部等」の単位でしか公開されておらず
+    // （検索フォームに学科の欄が無い）、授業を学科に割り当てる公式の手がかりが無い。
+    // そのため dataDepartmentId で学部の授業データを共有し、
+    // 同じ学部の学科はどれを選んでも同じ授業一覧になる。画面にもその旨を出す。
+    //
     // 2026年度に開講科目が無い学部（工学部・コンピュータ理工学部・総合生命科学部）は、
     // 改組で科目が移っているため選択肢に出さない。
+    //
+    // 注意: 文化学部の3学科は2026年4月開設。2025年度以前に入学した学生の旧学科名
+    // （国際文化学科など）は公式ページで対応を確認できなかったため載せていない。
+    // 生命科学部の産業生命科学科は2027年4月に環境生命科学科へ変わる（2026年度は現名称）。
+    departmentNote: '京都産業大学のシラバスは学部単位で公開されているため、同じ学部の学科はどれを選んでも同じ授業が表示されます。',
     faculties: [
-      { id: 'keizai', name: '経済学部', departments: [{ id: 'keizai', name: '経済学部', curricula: {} }] },
-      { id: 'keiei', name: '経営学部', departments: [{ id: 'keiei', name: '経営学部', curricula: {} }] },
-      { id: 'ho', name: '法学部', departments: [{ id: 'ho', name: '法学部', curricula: {} }] },
-      { id: 'gendai-shakai', name: '現代社会学部', departments: [{ id: 'gendai-shakai', name: '現代社会学部', curricula: {} }] },
-      { id: 'kokusai', name: '国際関係学部', departments: [{ id: 'kokusai', name: '国際関係学部', curricula: {} }] },
-      { id: 'gaikokugo', name: '外国語学部', departments: [{ id: 'gaikokugo', name: '外国語学部', curricula: {} }] },
-      { id: 'bunka', name: '文化学部', departments: [{ id: 'bunka', name: '文化学部', curricula: {} }] },
-      { id: 'rigaku', name: '理学部', departments: [{ id: 'rigaku', name: '理学部', curricula: {} }] },
-      { id: 'joho-riko', name: '情報理工学部', departments: [{ id: 'joho-riko', name: '情報理工学部', curricula: {} }] },
-      { id: 'seimei', name: '生命科学部', departments: [{ id: 'seimei', name: '生命科学部', curricula: {} }] },
-      { id: 'entre', name: 'アントレプレナーシップ学環', departments: [{ id: 'entre', name: 'アントレプレナーシップ学環', curricula: {} }] }
+      { id: 'keizai', name: '経済学部', departments: [
+        { id: 'ksu-keizai', name: '経済学科', dataDepartmentId: 'keizai', curricula: {} }
+      ] },
+      { id: 'keiei', name: '経営学部', departments: [
+        { id: 'ksu-management', name: 'マネジメント学科', dataDepartmentId: 'keiei', curricula: {} }
+      ] },
+      { id: 'ho', name: '法学部', departments: [
+        { id: 'ksu-horitsu', name: '法律学科', dataDepartmentId: 'ho', curricula: {} },
+        { id: 'ksu-hoseisaku', name: '法政策学科', dataDepartmentId: 'ho', curricula: {} }
+      ] },
+      { id: 'gendai-shakai', name: '現代社会学部', departments: [
+        { id: 'ksu-gendai-shakai', name: '現代社会学科', dataDepartmentId: 'gendai-shakai', curricula: {} },
+        { id: 'ksu-kenko-sports', name: '健康スポーツ社会学科', dataDepartmentId: 'gendai-shakai', curricula: {} },
+        { id: 'ksu-shinri', name: '心理学科', dataDepartmentId: 'gendai-shakai', curricula: {} }
+      ] },
+      { id: 'kokusai', name: '国際関係学部', departments: [
+        { id: 'ksu-kokusai', name: '国際関係学科', dataDepartmentId: 'kokusai', curricula: {} }
+      ] },
+      { id: 'gaikokugo', name: '外国語学部', departments: [
+        { id: 'ksu-eigo', name: '英語学科', dataDepartmentId: 'gaikokugo', curricula: {} },
+        { id: 'ksu-europe', name: 'ヨーロッパ言語学科', dataDepartmentId: 'gaikokugo', curricula: {} },
+        { id: 'ksu-asia', name: 'アジア言語学科', dataDepartmentId: 'gaikokugo', curricula: {} }
+      ] },
+      { id: 'bunka', name: '文化学部', departments: [
+        { id: 'ksu-bunka-koso', name: '文化構想学科', dataDepartmentId: 'bunka', curricula: {} },
+        { id: 'ksu-kyoto-bunka', name: '京都文化学科', dataDepartmentId: 'bunka', curricula: {} },
+        { id: 'ksu-bunka-kanko', name: '文化観光学科', dataDepartmentId: 'bunka', curricula: {} }
+      ] },
+      { id: 'rigaku', name: '理学部', departments: [
+        { id: 'ksu-surikagaku', name: '数理科学科', dataDepartmentId: 'rigaku', curricula: {} },
+        { id: 'ksu-butsuri', name: '物理科学科', dataDepartmentId: 'rigaku', curricula: {} },
+        { id: 'ksu-uchu', name: '宇宙物理・気象学科', dataDepartmentId: 'rigaku', curricula: {} }
+      ] },
+      { id: 'joho-riko', name: '情報理工学部', departments: [
+        { id: 'ksu-joho-riko', name: '情報理工学科', dataDepartmentId: 'joho-riko', curricula: {} }
+      ] },
+      { id: 'seimei', name: '生命科学部', departments: [
+        { id: 'ksu-sentan-seimei', name: '先端生命科学科', dataDepartmentId: 'seimei', curricula: {} },
+        { id: 'ksu-sangyo-seimei', name: '産業生命科学科', dataDepartmentId: 'seimei', curricula: {} }
+      ] },
+      { id: 'entre', name: 'アントレプレナーシップ学環', departments: [
+        { id: 'ksu-entre', name: 'アントレプレナーシップ学環', dataDepartmentId: 'entre', curricula: {} }
+      ] }
     ]
   }
 ];
@@ -293,7 +364,72 @@ export function getDepartments(universityId, facultyId) {
 }
 
 export function getDepartment(universityId, facultyId, departmentId) {
-  return getDepartments(universityId, facultyId).find(d => d.id === departmentId) || null;
+  const list = getDepartments(universityId, facultyId);
+  const hit = list.find(d => d.id === departmentId);
+  if (hit) return hit;
+  // 以前の保存データとの互換。京都産業大学は学部名を学科として保存していたため、
+  // 古い所属（departmentId = 学部ID）は、その学部の最初の学科として扱う。
+  return list.find(d => d.dataDepartmentId === departmentId) || null;
+}
+
+/**
+ * 授業データ側の学科ID。
+ * 京都産業大学のように、複数の学科が1つの学部ぶんの授業データを共有する場合に、
+ * 画面で選んだ学科IDをデータ側のIDへ読み替える。
+ */
+export function getDataDepartmentId(universityId, facultyId, departmentId) {
+  const d = getDepartment(universityId, facultyId, departmentId);
+  return d ? (d.dataDepartmentId || d.id) : departmentId;
+}
+
+// ----- 専修・専攻・コース -----
+
+/**
+ * その学科の専修・専攻・コース。無ければ空配列。
+ * データ側の学科IDで引く（京都産業大学のように学科が学部データを共有する場合に備える）。
+ */
+export function getMajors(universityId, facultyId, departmentId) {
+  const dataId = getDataDepartmentId(universityId, facultyId, departmentId);
+  return MAJORS.get(universityId + '|' + dataId)?.list || [];
+}
+
+/** その学科では、どの専修を選んでも科目表が同じか */
+export function majorsShareCourses(universityId, facultyId, departmentId) {
+  const dataId = getDataDepartmentId(universityId, facultyId, departmentId);
+  return MAJORS.get(universityId + '|' + dataId)?.shareCourses ?? false;
+}
+
+// ----- 年度 -----
+
+/**
+ * 取り込み済みシラバスの開講年度。出どころは各大学の manifest.js だけ。
+ * 翌年度ぶんを取り込めばここも自動で変わる。
+ */
+export function getAcademicYear(universityId) {
+  return getUniversity(universityId)?.academicYear ?? null;
+}
+
+/**
+ * 入学年度の選択肢。開講年度から6年ぶんさかのぼる
+ * （薬学部のような6年制に合わせている）。年度を直書きしない。
+ */
+export function getAdmissionYearOptions(universityId) {
+  const year = getAcademicYear(universityId);
+  if (!year) return [];
+  return Array.from({ length: 6 }, (_, i) => year - 5 + i);
+}
+
+/**
+ * 入学年度から在籍学年を計算する（開講年度 − 入学年度 + 1）。
+ * 休学・留年・編入があると実際とずれるため、画面では初期値として使い、
+ * 学生が選び直せるようにすること。範囲外なら null。
+ */
+export function gradeForAdmissionYear(universityId, admissionYear) {
+  const year = getAcademicYear(universityId);
+  const entry = Number(admissionYear);
+  if (!year || !entry) return null;
+  const grade = year - entry + 1;
+  return grade >= 1 && grade <= 6 ? grade : null;
 }
 
 /** その学科で必修データを持っている入学年度の一覧 */
