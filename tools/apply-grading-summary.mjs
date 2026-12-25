@@ -21,7 +21,8 @@ const ROOT = path.resolve(__dirname, '..');
 
 const TARGETS = [
   { university: '武庫川女子大学', dir: path.join(ROOT, 'js', 'curriculum', 'mukogawa', 'detail') },
-  { university: '関西大学', dir: path.join(ROOT, 'js', 'curriculum', 'kansai', 'detail') }
+  { university: '関西大学', dir: path.join(ROOT, 'js', 'curriculum', 'kansai', 'detail') },
+  { university: '京都産業大学', dir: path.join(ROOT, 'js', 'curriculum', 'kyotoSangyo', 'detail') }
 ];
 
 function bannerOf(source) {

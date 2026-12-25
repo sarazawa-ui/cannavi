@@ -41,6 +41,12 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
+
+  /* パソコンなど広い画面で、表示をまとめて拡大するための倍率。
+     zoom は中の px をすべて同じ割合で大きくするので、文字と余白だけが大きくなり、
+     1行に入る文字数＝改行の位置はスマホで見たときと変わらない。
+     倍率は js/display-scale.js が --app-scale に入れる（既定は 1 ＝ 変化なし）。 */
+  zoom: var(--app-scale, 1);
 }
 
 #app {
@@ -435,6 +441,7 @@ body {
 .video-player {
   width: 100%;
   aspect-ratio: 16/9;
+  margin-top: 12px;
   border-radius: var(--radius-sm);
   background: #000;
   display: flex;
@@ -446,11 +453,30 @@ body {
   overflow: hidden;
 }
 
+/* 縦向きの動画。高さを抑えつつ、切り取らずに全体を見せる */
+.video-player.portrait {
+  aspect-ratio: 9/16;
+  max-height: 460px;
+  margin-left: auto;
+  margin-right: auto;
+  width: auto;
+}
+
 .video-player video {
   width: 100%;
   height: 100%;
   object-fit: cover;
   border-radius: var(--radius-sm);
+}
+
+.video-player.portrait video {
+  object-fit: contain;
+}
+
+.video-note {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-tertiary, #86868b);
 }
 
 .video-label {
@@ -3496,3 +3522,59 @@ body {
   color: var(--text-tertiary);
   margin-bottom: 12px;
 }
+
+/* ===== 表示サイズの切り替え（パソコン向け） =====
+   アプリの外側、画面右上に置く小さな操作部分。
+   body 全体に zoom がかかっているため、この操作部分だけは
+   逆の倍率を掛けて、拡大しても同じ大きさのままにする。 */
+.display-scale {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  /* ログイン画面（z-index: 10000）の上にも出す */
+  z-index: 10001;
+  zoom: calc(1 / var(--app-scale, 1));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 0.5px solid var(--border);
+  border-radius: 999px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.display-scale[hidden] { display: none; }
+
+.display-scale-title {
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.display-scale-value {
+  min-width: 42px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.display-scale-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.display-scale-btn:hover:not(:disabled) { background: #e8e8ed; }
+.display-scale-btn:disabled { opacity: 0.35; cursor: default; }

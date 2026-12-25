@@ -10,6 +10,7 @@ import { toSemesterCode, formatPeriods } from './curriculum/schedule.js';
 import { getDataDepartmentId } from './curriculum/universities.js';
 import { showConflictDialog, showToast } from './timetable-actions.js';
 import { logout } from './auth.js';
+import { initDisplayScale } from './display-scale.js';
 import {
   renderHomePage, initHomePage,
   renderCoursePage, initCoursePage,
@@ -212,6 +213,9 @@ window.appLoadAffiliationCourses = async () => {
   // 件数が増えなかった場合も、表示を最新の学科に切り替えるため必ず再描画する
   router.resolve();
 };
+
+// 表示サイズの切り替え（広い画面のときだけ出る）
+initDisplayScale();
 
 // ===== 初回レンダリング =====
 await window.appLoadAffiliationCourses();

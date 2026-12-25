@@ -4,4 +4,12 @@
 //   https://syllabus.kyoto-su.ac.jp/syllabus_search/
 // 授業時間の出典: https://www.kyoto-su.ac.jp/support/lesson/jugyo/
 
+
+
+
+
+
+
+
+
 export const details = {};

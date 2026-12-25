@@ -10,6 +10,7 @@
 // 必修区分は公開情報から確認できていないため requiredType は 'unknown' のまま。
 
 import { departments, academicYear, sources } from './manifest.js';
+import { introVideoFor } from '../intro-video.js';
 
 export { departments, academicYear, sources };
 
@@ -89,7 +90,10 @@ export function toAppCourse(entry) {
     period: first ? first.periods[0] : null,
     professorId: null,
     instructorNames: entry.instructors || [],
-    videoUrl: '',
+    // 紹介動画。科目ごとの公式動画は公開されていないため、デモ用のサンプルを割り当てる。
+    videoUrl: introVideoFor(entry.courseId || entry.courseCode).url,
+    videoOrientation: introVideoFor(entry.courseId || entry.courseCode).orientation,
+    videoIsSample: true,
     thumbnail: '',
     description: '',
     skills: [],

@@ -387,17 +387,6 @@ export function renderCoursePage(params) {
         </div>
       </div>
 
-      <!-- 1分紹介動画。大学は科目ごとの紹介動画を公開していないため、
-           動画があるときだけ出す。再生ボタンに見えて何も起きない枠は出さない。 -->
-      ${course.videoUrl ? `
-        <div class="video-section animate-in">
-          <div class="video-player">
-            <video controls playsinline preload="metadata"><source src="${esc(course.videoUrl)}" type="video/mp4"></video>
-          </div>
-          <div class="video-label">🎬 1分でわかる授業紹介</div>
-        </div>
-      ` : ''}
-
       <!-- 身につくスキル -->
       <div class="info-card animate-in" style="animation-delay:0.05s">
         <div class="info-card-title">🎯 身につくスキル</div>
@@ -405,6 +394,18 @@ export function renderCoursePage(params) {
           ${(course.skills || []).map(s => `<span class="skill-badge accent">${s}</span>`).join('')}
         </div>
       </div>
+
+      <!-- 紹介動画。動画があるときだけ出す。
+           再生ボタンに見えて何も起きない枠は出さない。 -->
+      ${course.videoUrl ? `
+        <div class="video-section animate-in" style="animation-delay:0.07s">
+          <div class="info-card-title">🎬 紹介動画</div>
+          <div class="video-player ${course.videoOrientation === 'portrait' ? 'portrait' : ''}">
+            <video controls playsinline preload="metadata"><source src="${esc(course.videoUrl)}" type="video/mp4"></video>
+          </div>
+          ${course.videoIsSample ? '<div class="video-note">※ デモ用のサンプル動画です。</div>' : ''}
+        </div>
+      ` : ''}
 
       <!-- 教授プロフィール -->
       ${(prof || instructorNames.length) ? `

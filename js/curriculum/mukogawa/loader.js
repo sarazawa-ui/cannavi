@@ -10,6 +10,7 @@
 //   キャンパス … 教務部「キャンパスマップ」
 
 import { departments, academicYear, admissionYears, sources } from './manifest.js';
+import { introVideoFor } from '../intro-video.js';
 
 export { departments, academicYear, admissionYears, sources };
 
@@ -96,7 +97,10 @@ export function toAppCourse(entry) {
     period: null,
     professorId: null,
     instructorNames: entry.instructors || [],
-    videoUrl: '',
+    // 紹介動画。科目ごとの公式動画は公開されていないため、デモ用のサンプルを割り当てる。
+    videoUrl: introVideoFor(entry.courseId || entry.courseCode).url,
+    videoOrientation: introVideoFor(entry.courseId || entry.courseCode).orientation,
+    videoIsSample: true,
     thumbnail: '',
     description: '',
     skills: [],
